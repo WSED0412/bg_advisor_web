@@ -30,10 +30,11 @@
 
 1. 到 [Releases](https://github.com/WSED0412/bg_advisor_web/releases/latest) 下載：
    - Windows：`BgAdvisorBridge-windows.exe`
-   - macOS（Apple 晶片）：`BgAdvisorBridge-macos`
+   - macOS（Apple 晶片）：`BgAdvisorBridge-macos.zip`（解壓縮後是 `BgAdvisorBridge-macos`）
    - 有 Python 3.9 以上的任何系統（Intel Mac 也是）：`bg_advisor_bridge.py`，用 `python3 bg_advisor_bridge.py` 執行
-2. 執行它。執行檔沒有程式碼簽章：Windows 出現 SmartScreen 時按「其他資訊 › 仍要執行」；macOS 第一次要按右鍵 › 打開
-   （或 `chmod +x BgAdvisorBridge-macos && xattr -d com.apple.quarantine BgAdvisorBridge-macos`）。
+2. 執行它。執行檔沒有程式碼簽章：Windows 出現 SmartScreen 時按「其他資訊 › 仍要執行」。macOS 會說無法驗證開發者
+   （macOS 15 起按右鍵 › 打開已經無法略過）：在終端機執行一次 `xattr -d com.apple.quarantine BgAdvisorBridge-macos`，再執行
+   `./BgAdvisorBridge-macos`；或被擋下一次後，到 系統設定 › 隱私權與安全性 按「強制打開」。
 3. 它會打開網頁，網址裡帶著連線密碼（配對）；瀏覽器問「存取本機網路上的裝置」時按允許。
    之後也可以直接打開 <https://wsed0412.github.io/bg_advisor_web/> 按「連線 BG Advisor Bridge」。
 
@@ -118,7 +119,7 @@
 - HDT 外掛 0.4.0 以前沒有 token。HDT 已經不再載入任何外掛，請改用 Bridge。
 
 **檢查下載的檔案**：每個 Release 的 `SHA256SUMS.txt` 列出檔案的 SHA-256，由從這個 repo 建置它們的 GitHub Actions（`.github/workflows/bridge.yml`）產生。
-Windows：`(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`；macOS：`shasum -a 256 BgAdvisorBridge-macos`。
+Windows：`(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`；macOS：`shasum -a 256 BgAdvisorBridge-macos.zip`。
 執行檔沒有程式碼簽章，所以第一次執行時 SmartScreen、Gatekeeper 會詢問，防毒軟體也可能誤報。
 完全不想執行編譯好的檔案的話，直接執行 `bridge/bg_advisor_bridge.py`：一個看得懂的檔案，只用標準函式庫。
 

@@ -5,10 +5,8 @@ from __future__ import annotations
 import gzip
 import http.client
 import json
-import os
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -185,6 +183,20 @@ class WatchTest(unittest.TestCase):
             s2.mkdir()
             (s2 / "Power.log").write_text(game() + game(), encoding="utf-8")
             self.assertEqual(w.poll(), 2)
+
+
+    def test_started_during_a_game(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp)
+            s = logs / SESSION
+            s.mkdir()
+            f = s / "Power.log"
+            f.write_text(game() + game(over=False), encoding="utf-8")  # a game is on when the Bridge starts
+            w = bb.GameWatch(lambda: logs)
+            self.assertEqual(w.poll(), 0)
+            with open(f, "a", encoding="utf-8") as fh:
+                fh.write("D 20:40:00.0000000 GameState.DebugPrintPower() - TAG_CHANGE Entity=GameEntity tag=STATE value=COMPLETE\n")
+            self.assertEqual(w.poll(), 1)
 
 
 class LogConfigTest(unittest.TestCase):

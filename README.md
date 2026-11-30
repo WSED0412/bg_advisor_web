@@ -31,10 +31,11 @@ Chrome, Edge, Brave and Firefox all work.
 
 1. Download from [Releases](https://github.com/WSED0412/bg_advisor_web/releases/latest):
    - Windows: `BgAdvisorBridge-windows.exe`
-   - macOS (Apple silicon): `BgAdvisorBridge-macos`
+   - macOS (Apple silicon): `BgAdvisorBridge-macos.zip` (unzips to `BgAdvisorBridge-macos`)
    - any system with Python 3.9+ (Intel Macs too): `bg_advisor_bridge.py`, run with `python3 bg_advisor_bridge.py`
-2. Run it. The builds are not code-signed: on Windows click "More info › Run anyway" if SmartScreen appears; on macOS right-click › Open the first time
-   (or `chmod +x BgAdvisorBridge-macos && xattr -d com.apple.quarantine BgAdvisorBridge-macos`).
+2. Run it. The builds are not code-signed: on Windows click "More info › Run anyway" if SmartScreen appears. macOS says it cannot verify the developer
+   (since macOS 15, right-click › Open no longer gets past this): in Terminal run `xattr -d com.apple.quarantine BgAdvisorBridge-macos` once, then
+   `./BgAdvisorBridge-macos`; or, after it was blocked once, click "Open Anyway" in System Settings › Privacy & Security.
 3. It opens the page with its access token in the address (pairing); allow "access to devices on the local network" when the browser asks.
    Afterwards you can also open <https://wsed0412.github.io/bg_advisor_web/> directly and press "Connect to BG Advisor Bridge".
 
@@ -121,7 +122,7 @@ The report key (the game's id) holds only the day and start time of the game (`2
 - HDT plugins before 0.4.0 had no token. HDT no longer loads any plugin, so use the Bridge.
 
 **Checking a download**: each release lists the SHA-256 of its files in `SHA256SUMS.txt`, made by the GitHub Actions run that built them from this repository
-(`.github/workflows/bridge.yml`). On Windows: `(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`; on macOS: `shasum -a 256 BgAdvisorBridge-macos`.
+(`.github/workflows/bridge.yml`). On Windows: `(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`; on macOS: `shasum -a 256 BgAdvisorBridge-macos.zip`.
 The builds are not code-signed, so SmartScreen and Gatekeeper ask before the first run, and antivirus software may flag them.
 To avoid running a build at all, run `bridge/bg_advisor_bridge.py` itself: one readable file, standard library only.
 

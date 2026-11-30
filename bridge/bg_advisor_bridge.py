@@ -349,12 +349,58 @@ class GameWatch:
         self.offsets: dict[Path, int] = {}
         self.carry: dict[Path, bytes] = {}
         self.bg: dict[Path, bool] = {}
-        for f in self.files():  # what is there already: the page reviews it on connecting
-            try:
-                self.offsets[f] = f.stat().st_size
+        # What is there already is not counted (the page reviews it on connecting), but it is read:
+        # started during a game, the Bridge must know that game is Battlegrounds when it ends.
+        for f in self.files():
+            self.offsets[f] = 0
+            self.bg[f] = False
+            self._read(f)
+
+    def _read(self, f: Path) -> int:
+        """Read what was appended to f; returns how many Battlegrounds games ended in it."""
+        try:
+            size = f.stat().st_size
+        except OSError:
+            return 0
+        start = self.offsets.get(f, 0)
+        if size < start:  # a new file in place of the old one
+            start, self.carry[f], self.bg[f] = 0, b"", False
+        if size == start:
+            return 0
+        ended = 0
+        try:
+            with open(f, "rb") as fh:
+                fh.seek(start)
+                pending = self.carry.get(f, b"")
+                left = size - start
+                while left > 0:  # in blocks: a log can be 100 MB
+                    block = fh.read(min(left, 1 << 22))
+                    if not block:
+                        break
+                    left -= len(block)
+                    data = pending + block
+                    cut = data.rfind(b"\n") + 1
+                    pending = data[cut:][-65536:]
+                    ended += self._lines(f, data[:cut])
+        except OSError:
+            return ended
+        self.offsets[f] = size
+        self.carry[f] = pending
+        return ended
+
+    def _lines(self, f: Path, data: bytes) -> int:
+        ended = 0
+        for line in data.splitlines():
+            if b"GameState." not in line:
+                continue
+            if b"CREATE_GAME" in line:
                 self.bg[f] = False
-            except OSError:
-                pass
+            elif BG_MARKER in line:
+                self.bg[f] = True
+            elif self.GAME_OVER in line and self.bg.get(f):
+                self.bg[f] = False
+                ended += 1
+        return ended
 
     def files(self) -> list[Path]:
         d = self._log_dir()
@@ -367,37 +413,7 @@ class GameWatch:
 
     def poll(self) -> int:
         """How many Battlegrounds games ended since the last call."""
-        ended = 0
-        for f in self.files():
-            try:
-                size = f.stat().st_size
-            except OSError:
-                continue
-            start = self.offsets.get(f, 0)
-            if size < start:  # a new file in place of the old one
-                start, self.carry[f], self.bg[f] = 0, b"", False
-            if size == start:
-                continue
-            try:
-                with open(f, "rb") as fh:
-                    fh.seek(start)
-                    data = self.carry.get(f, b"") + fh.read(size - start)
-            except OSError:
-                continue
-            self.offsets[f] = size
-            cut = data.rfind(b"\n") + 1
-            self.carry[f] = data[cut:][-65536:]
-            for line in data[:cut].splitlines():
-                if b"GameState." not in line:
-                    continue
-                if b"CREATE_GAME" in line:
-                    self.bg[f] = False
-                elif BG_MARKER in line:
-                    self.bg[f] = True
-                elif self.GAME_OVER in line and self.bg.get(f):
-                    self.bg[f] = False
-                    ended += 1
-        return ended
+        return sum(self._read(f) for f in self.files())
 
 
 # ---------------------------------------------------------------- opening the page
