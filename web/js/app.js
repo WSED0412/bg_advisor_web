@@ -1,6 +1,7 @@
-// The page: the HDT plugin hands it the Power.log files, every finished Battlegrounds game is
-// reviewed in the background and its report shows up in the list. The plugin also keeps a
-// backup of the logs and of every report (Documents\BG Advisor).
+// The page: BG Advisor Bridge (bridge/, Windows and macOS; formerly an HDT plugin) hands it the
+// Power.log files, every finished Battlegrounds game is reviewed in the background and its report
+// shows up in the list. The Bridge also keeps a backup of the logs and of every report
+// (Documents/BG Advisor).
 
 import { allGames, deleteGame, deletedKeys, gameKeys, getGame, getKV, markDeleted, saveGame, setKV,
   unmarkDeleted } from './store.js';
@@ -133,9 +134,11 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && document.title.startsWith('●')) document.title = t('app.title');
 });
 
-// ---------------------------------------------------------------- HDT plugin bridge
+// ---------------------------------------------------------------- the bridge
 //
-// The BG Advisor plugin for Hearthstone Deck Tracker serves the recent Power.log files on
+// BG Advisor Bridge (bridge/bg_advisor_bridge.py, 0.5.0 and later) and, before it, the BG Advisor
+// plugin for Hearthstone Deck Tracker (HDT stopped loading plugins on 2026-11-30; versions up to
+// 0.4.4) speak the same protocol; "plugin" below means either. It serves the recent Power.log files on
 // 127.0.0.1 and opens this page at #/bridge/<port> when a game ends. The page then asks the
 // plugin every few seconds whether another game has ended. Local requests are only made after
 // the plugin opened the page, or when the user clicks "Connect to HDT plugin".
@@ -150,7 +153,7 @@ document.addEventListener('visibilitychange', () => {
 // Older plugins get no token header: they do not allow it, and the browser would block the call.
 
 const BRIDGE_PORTS = [47613, 47614, 47615, 47616, 47617];
-const PLUGIN_URL = 'plugin/BgAdvisorBridge.dll';
+const PLUGIN_URL = 'https://github.com/WSED0412/bg_advisor_web/releases/latest';
 const BACKUP_VERSION = '0.3.0';  // first plugin with the backup
 const TOKEN_VERSION = '0.4.0';   // first plugin that wants the token
 const DELETED_VERSION = '0.4.3'; // first plugin that lists deleted reports (/reports?deleted=1)
@@ -166,8 +169,8 @@ function cmpVersion(a, b) {
   return 0;
 }
 
-// plugin/version.json on this site: {"latest": newest plugin, "min": oldest one this page works with,
-// "sha256": the published DLL's SHA-256} (written by plugin/build.ps1 -Publish; CI checks the hash).
+// plugin/version.json on this site: {"latest": newest Bridge, "min": oldest one this page works with}
+// (CI checks that "latest" is the version in bridge/bg_advisor_bridge.py).
 let pluginRelease = null;
 async function pluginReleaseInfo() {
   if (!pluginRelease) {
@@ -506,6 +509,25 @@ async function handleBridgeRoute() {
   return !!opened;
 }
 
+/** Power.log picked by hand (a file, or Hearthstone's Logs folder): no Bridge needed, any browser.
+ * A folder keeps each file's path (Logs/Hearthstone_<date>/Power.log), the same source the Bridge
+ * gives, so a game gets the same id either way. Each session is read with the one before it
+ * (reconnects), as for the backup. */
+async function openLogs(files) {
+  const logs = files
+    .filter(f => files.length === 1 || /^Power.*\.log$/i.test(f.name))
+    .map(f => ({ file: f, source: f.webkitRelativePath || f.name }))
+    .sort((a, b) => (a.source < b.source ? -1 : a.source > b.source ? 1 : 0));
+  if (!logs.length) {
+    setError('err.noLog');
+    renderStatus();
+    return;
+  }
+  for (let i = 0; i < logs.length; i++) {
+    await review(logs.slice(Math.max(0, i - 1), i + 1), { context: true });
+  }
+}
+
 // ---------------------------------------------------------------- import / export
 
 /** Read report files exported by this page (anyone's): keep the new ones, here and in the backup. */
@@ -644,7 +666,9 @@ async function renderList() {
   }).join('') : `<p class="mute">${esc(t('list.empty'))}</p>`;
   const tools = `<div class="actions listbar">`
     + (games.length ? `<button class="ghost" data-act="export-all">${esc(t('btn.exportAll'))}</button>` : '')
-    + `<label class="btn ghost">${esc(t('btn.import'))}<input type="file" accept=".json,application/json" multiple hidden data-act="import"></label></div>`;
+    + `<label class="btn ghost">${esc(t('btn.import'))}<input type="file" accept=".json,application/json" multiple hidden data-act="import"></label>`
+    + `<label class="btn ghost" title="${esc(t('btn.openLogDir.title'))}">${esc(t('btn.openLogDir'))}<input type="file" webkitdirectory hidden data-act="open-log"></label>`
+    + `<label class="btn ghost" title="${esc(t('btn.openLog.title'))}">${esc(t('btn.openLog'))}<input type="file" accept=".log,.txt,text/plain" multiple hidden data-act="open-log"></label></div>`;
   return `<section class="card">${setupCard()}</section>${tools}<div class="games">${list}</div>`;
 }
 
@@ -733,6 +757,10 @@ document.addEventListener('change', async (ev) => {
   if (el.dataset.act === 'import') {
     await importFiles([...el.files]);
     el.value = '';
+  } else if (el.dataset.act === 'open-log') {
+    const files = [...el.files];
+    el.value = '';
+    await openLogs(files);
   } else if (el.dataset.act === 'quick') {
     state.precision = el.checked ? 'quick' : 'full';
     await setKV('precision', state.precision);
