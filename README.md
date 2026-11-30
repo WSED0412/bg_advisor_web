@@ -5,8 +5,8 @@
 **Live site: <https://wsed0412.github.io/bg_advisor_web/>**
 
 Reads Hearthstone's `Power.log`, rebuilds every combat with the [TavernGym](https://github.com/MCG-NJU/AutoTavern)
-simulator, and scores your Battlegrounds decisions. It works with a Hearthstone Deck Tracker (HDT) plugin: all analysis
-runs in your browser, logs are never uploaded, and logs and reports are backed up on your own computer.
+simulator, and scores your Battlegrounds decisions. A small companion program, BG Advisor Bridge (Windows and macOS), hands the
+page the logs: all analysis runs in your browser, logs are never uploaded, and logs and reports are backed up on your own computer.
 
 - **Positioning**: tries every arrangement and compares its win rate with yours (when no arrangement can win, it compares damage taken instead)
 - **Targeted effects**: for spells, hero powers and battlecries that pick a friendly minion, every target is tried
@@ -22,64 +22,85 @@ Score: 91 and above is close to best, 70-90 could be better, below 70 is a clear
 
 ## How to use
 
-The page reads Hearthstone's logs through the **Hearthstone Deck Tracker (HDT) plugin**; you do not pick a folder or upload a file.
+The page reads Hearthstone's logs through **BG Advisor Bridge**, a small program that runs on your computer:
+**Windows and macOS**, no Hearthstone Deck Tracker needed. You do not pick a folder or upload a file.
 Chrome, Edge, Brave and Firefox all work.
 
-1. Download `plugin/BgAdvisorBridge.dll` from the site, right-click it › Properties › tick "Unblock".
-2. Put it in `%AppData%\HearthstoneDeckTracker\Plugins`, restart HDT, and enable "Battleground Advisor" under Options › Tracker › Plugins.
-3. Pick Battleground Advisor in the plugin list and press "Open review page" (the first time you must open the page from HDT, so that it receives the plugin's access token);
-   allow "access to devices on the local network" when the browser asks. Afterwards you can also open <https://wsed0412.github.io/bg_advisor_web/> directly and press "Connect HDT plugin".
+> **HDT stopped loading plugins on 2026-11-30.** The old HDT plugin (`BgAdvisorBridge.dll`, up to 0.4.4) is replaced by
+> BG Advisor Bridge 0.5.0, which speaks the same protocol: your backups in Documents/BG Advisor and the page's pairing carry over.
 
-After each Battlegrounds game, HDT opens that game's report automatically (if the page is already open, it analyses in that tab).
-The plugin serves `Power.log` only on `127.0.0.1` for this site (other sites and other computers cannot read it) and uploads nothing.
-Hearthstone's `log.config` must have `[Power]` logging on (HDT sets this up for you).
+1. Download from [Releases](https://github.com/WSED0412/bg_advisor_web/releases/latest):
+   - Windows: `BgAdvisorBridge-windows.exe`
+   - macOS (Apple silicon): `BgAdvisorBridge-macos.zip` (unzips to `BgAdvisorBridge-macos`)
+   - any system with Python 3.9+ (Intel Macs too): `bg_advisor_bridge.py`, run with `python3 bg_advisor_bridge.py`
+2. Run it. The builds are not code-signed: on Windows click "More info › Run anyway" if SmartScreen appears. macOS says it cannot verify the developer
+   (since macOS 15, right-click › Open no longer gets past this): in Terminal run `xattr -d com.apple.quarantine BgAdvisorBridge-macos` once, then
+   `./BgAdvisorBridge-macos`; or, after it was blocked once, click "Open Anyway" in System Settings › Privacy & Security.
+3. It opens the page with its access token in the address (pairing); allow "access to devices on the local network" when the browser asks.
+   Afterwards you can also open <https://wsed0412.github.io/bg_advisor_web/> directly and press "Connect to BG Advisor Bridge".
+
+Keep its window open while you play: after each Battlegrounds game it opens that game's report (if the page is already open, it analyses in that tab).
+It serves `Power.log` only on `127.0.0.1` for this site (other sites and other computers cannot read it) and uploads nothing.
+
+Hearthstone writes `Power.log` only with `[Power]` logging on in its `log.config`. The Bridge turns it on when it starts (the old file is kept as `log.config.bak`;
+`--no-log-config` skips this); restart Hearthstone if it was running.
+
+| | log.config | Logs folder |
+|---|---|---|
+| Windows | `%LOCALAPPDATA%\Blizzard\Hearthstone\log.config` | `Logs` in the install folder (from the registry, else Program Files) |
+| macOS | `~/Library/Preferences/Blizzard/Hearthstone/log.config` | `/Applications/Hearthstone/Logs` |
+
+Options: `--log-dir <Logs folder>` (Hearthstone elsewhere), `--backup-dir`, `--no-browser` (never open the browser by itself), `--reset-token`.
 
 ### Backups
 
-Since plugin 0.3.0, data is backed up in **Documents\BG Advisor**:
+Data is backed up in **Documents/BG Advisor** (the same folder the HDT plugin used since 0.3.0):
 
 | Folder | Contents |
 |---|---|
-| `logs\` | the `Power.log` of every session with a Battlegrounds game (gzip). Updated when HDT starts and after each game; Hearthstone itself keeps only the last few logs, these stay |
-| `reports\` | every report the page makes (JSON), saved as soon as the analysis finishes |
-| `reports\deleted\` | reports deleted in the page are moved here instead of being erased |
+| `logs/` | the `Power.log` of every session with a Battlegrounds game (gzip). Updated when the Bridge starts and after each game; Hearthstone itself keeps only the last few logs, these stay |
+| `reports/` | every report the page makes (JSON), saved as soon as the analysis finishes |
+| `reports/deleted/` | reports deleted in the page are moved here instead of being erased |
 
-- When the page connects to the plugin, reports missing on either side are filled in from the other: after clearing browser data, switching browsers or moving to another computer (copy the whole folder), reconnecting restores them.
+- When the page connects to the Bridge, reports missing on either side are filled in from the other: after clearing browser data, switching browsers or moving to another computer (copy the whole folder), reconnecting restores them.
 - "Analyse all games in the backup" on the page analyses every backed-up game that has no report yet (after a simulator or scoring update you can delete the reports first and re-analyse).
-- For an off-site backup, put `Documents\BG Advisor` in OneDrive or another synced drive.
+- For an off-site backup, put `Documents/BG Advisor` in OneDrive, iCloud Drive or another synced drive.
 
 ### Importing and exporting reports
 
 - "Export all reports" above the report list saves every report into one JSON file; "Export this report" at the bottom of a report saves only that one.
-- "Import reports" reads these files back (several at once is fine) and needs no plugin. Use it to share reports or move them to another browser.
-- Existing reports are never overwritten; reports from someone else are marked "Imported (player name)" in the list. With the plugin connected, imported reports are also saved to the backup.
+- "Import reports" reads these files back (several at once is fine) and needs no Bridge. Use it to share reports or move them to another browser.
+- Existing reports are never overwritten; reports from someone else are marked "Imported (player name)" in the list. With the Bridge connected, imported reports are also saved to the backup.
 - Exporting asks whether to hide your BattleTag (for example `Name#1234`); choose to hide it when sharing. Opponents' names are not replaced. The log itself is never exported.
 - Imported files are checked for format and characters that could be read as HTML are escaped, so a file from someone else cannot run code in the page.
 
 ### Privacy and security
 
-As of the current code (plugin 0.4.4):
+As of the current code (BG Advisor Bridge 0.5.0, `bridge/bg_advisor_bridge.py`, Python standard library only):
 
-**Files the plugin reads**
-- `Hearthstone_*\Power.log` and `Power.log` in Hearthstone's `Logs` folder (the install location set in HDT; `C:\Program Files (x86)\Hearthstone\Logs` if it cannot be found).
+**Files the Bridge reads**
+- `Hearthstone_*/Power.log` and `Power.log` in Hearthstone's `Logs` folder (table above, or `--log-dir`).
   The page can read only the files in that listing, nothing else on the computer.
-- Browser install paths in the Windows registry: after a game the plugin opens the report in Windows' default browser, and only if that fails in the browser the page last ran in.
+- On Windows, the registry: Hearthstone's install folder, and browser install paths (`App Paths`) to open the report in the browser the page last ran in (else the default browser).
+- Once, the HDT plugin's `%AppData%\HearthstoneDeckTracker\BgAdvisorToken.txt` and `BgAdvisor.txt`, so pages paired with the plugin stay paired.
 
-**Files the plugin writes**
-- `Documents\BG Advisor\logs\<session>.Power.log.gz`: only logs that contain a Battlegrounds game.
+**Files the Bridge writes**
+- `Documents/BG Advisor/logs/<session>.Power.log.gz`: only logs that contain a Battlegrounds game.
   A log without one leaves an empty `<session>.nobg` there, so it is not read again until it changes.
-- `Documents\BG Advisor\reports\<key>.json`: reports from the page; deleted ones move to `reports\deleted`, they are not erased.
-  Other browsers connected to the plugin then delete their copy too, and a deleted game is not analyzed again automatically.
-- `%AppData%\HearthstoneDeckTracker\BgAdvisor.txt`: only which browser the page last ran in (used only if the default browser fails).
-- `%AppData%\HearthstoneDeckTracker\BgAdvisorToken.txt`: the plugin's access token (below).
+- `Documents/BG Advisor/reports/<key>.json`: reports from the page; deleted ones move to `reports/deleted`, they are not erased.
+  Other browsers connected to the Bridge then delete their copy too, and a deleted game is not analyzed again automatically.
+- Hearthstone's `log.config` (the `[Power]` section only; other sections and keys are kept; the first original is kept as `log.config.bak`).
+- Its settings folder (Windows `%AppData%\BG Advisor`, macOS `~/Library/Application Support/BG Advisor`): `token.txt` (the access token, below),
+  `browser.txt` (which browser the page last ran in) and `bridge.log`.
 
 **Network**
-- The plugin listens only on `127.0.0.1`, ports 47613-47617, so other computers cannot reach it, and it never connects to any site by itself.
-- The page downloads files only from GitHub Pages (`wsed0412.github.io`) and reads logs from the local plugin: its own files (code, simulator,
+- The Bridge listens only on `127.0.0.1`, ports 47613-47617, so other computers cannot reach it. Its only outgoing requests go to those ports on
+  `127.0.0.1` when it starts, to see whether a Bridge already runs; it never connects to any site.
+- The page downloads files only from GitHub Pages (`wsed0412.github.io`) and reads logs from the local Bridge: its own files (code, simulator,
   card names, `plugin/version.json`), plus `/nav.js`, the site menu shared by the author's pages (it lives in the author's site repository, not in this one).
   There is no analytics, advertising or code from anywhere else; GitHub sees your IP address like any web site.
 - Browsers separate storage by site address, and every page under `wsed0412.github.io` (the same author's other projects) is the same site:
-  those pages share this page's storage, the plugin's key included. Pages of any other site, or on your computer, do not.
+  those pages share this page's storage, the Bridge's key included. Pages of any other site, or on your computer, do not.
 - Analysis runs in the browser; logs and reports are never uploaded. Reports are kept in the browser's IndexedDB (readable only by this site) and in the backup folder above.
 
 **What a report contains**: your BattleTag, opponents' names as they appear in the log, heroes, each turn's boards and scores.
@@ -87,36 +108,32 @@ As of the current code (plugin 0.4.4):
 **Export**: it asks whether to hide your BattleTag; if you say yes, your name (with and without `#1234`) is replaced by `Player`. Opponents' names are kept.
 The report key (the game's id) holds only the day and start time of the game (`20261020_021802_6826019`), no names; the Python version gives the same game the same key.
 
-**Who can use the plugin**
-- **Token**: on first start the plugin makes a token from 32 bytes of cryptographically secure random data (43 characters), stores it in `BgAdvisorToken.txt` and reuses it.
-  When the plugin opens the page it puts the token in the address `#/bridge/<port>/<token>`; the page saves it in the browser (IndexedDB) and removes it from the address at once.
-- Reading logs and reading, writing or deleting backed-up reports all need `Authorization: Bearer <token>`; the plugin compares it in constant time and answers 401 otherwise.
-  Without a token `/status` returns only the plugin's name and version, with no paths, and the page asks you to open it from HDT once.
+**Who can use the Bridge**
+- **Token**: on first start the Bridge makes a token from 32 bytes of cryptographically secure random data (43 characters), stores it in `token.txt` and reuses it.
+  When the Bridge opens the page it puts the token in the address `#/bridge/<port>/<token>`; the page saves it in the browser (IndexedDB) and removes it from the address at once.
+- Reading logs and reading, writing or deleting backed-up reports all need `Authorization: Bearer <token>`; the Bridge compares it in constant time and answers 401 otherwise.
+  Without a token `/status` returns only the Bridge's name and version, with no paths, and the page asks you to open it from the Bridge once.
   So a page served by another program on this computer (localhost on any port) cannot read the logs or change the backup, even if its origin were allowed.
 - Requests are still accepted only when `Host` is `127.0.0.1` or `localhost` (against DNS rebinding), and in the browser only this site and local pages may read responses; requests from other sites are refused.
-- **Resetting the token**: HDT's plugin menu has "Reset web connection", which makes a new token and opens the page with the new address;
-  old pages are refused from then on and must be reopened from HDT. You can also delete `BgAdvisorToken.txt` and restart HDT.
+- **Resetting the token**: run it once with `--reset-token`, then start it again; it opens the page with the new address,
+  and old pages are refused from then on. You can also delete `token.txt`.
 - **Limits**: the token also stays in the browser's site data and history (the `#` part of the address); a local program that can read those could read the log directly anyway.
   The site `wsed0412.github.io` shares one origin with the same GitHub account's other GitHub Pages sites, and their code can read the token this site stores.
-- Plugins before 0.4.0 have no token: any local web page could read the logs and change the backup. Please update.
+- HDT plugins before 0.4.0 had no token. HDT no longer loads any plugin, so use the Bridge.
 
-**Checking the downloaded plugin**: `sha256` in `plugin/version.json` is the SHA-256 of the DLL on the site (written by `plugin\build.ps1 -Publish`; CI checks the two match).
-After downloading, run in PowerShell:
+**Checking a download**: each release lists the SHA-256 of its files in `SHA256SUMS.txt`, made by the GitHub Actions run that built them from this repository
+(`.github/workflows/bridge.yml`). On Windows: `(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`; on macOS: `shasum -a 256 BgAdvisorBridge-macos.zip`.
+The builds are not code-signed, so SmartScreen and Gatekeeper ask before the first run, and antivirus software may flag them.
+To avoid running a build at all, run `bridge/bg_advisor_bridge.py` itself: one readable file, standard library only.
 
-```powershell
-(Get-FileHash "$env:USERPROFILE\Downloads\BgAdvisorBridge.dll" -Algorithm SHA256).Hash
-```
+### Updating and releasing the Bridge
 
-and compare it with the SHA-256 shown in the page's install instructions (case-insensitive). The DLL is not code-signed, so Windows asks you to unblock it
-and antivirus software may flag it. You can build it from source (next section); the build is deterministic (`/deterministic`), so the result should be byte-identical to the DLL on the site.
+The Bridge rarely needs updating: card data, scoring and the interface all live on the site, so refresh the page after a site update. When a new Bridge does ship,
+the page compares its version with `web/plugin/version.json` on connect; an old version shows an update notice, and a version below `min` pauses automatic analysis and asks you to update.
 
-### Updating and building the plugin
-
-Build it yourself: `powershell -ExecutionPolicy Bypass -File plugin\build.ps1 -Install` (needs Visual Studio Build Tools).
-
-The plugin rarely needs updating: card data, scoring and the interface all live on the site, so refresh the page after a site update. When a new plugin version does ship,
-the page compares it with `web/plugin/version.json` on connect; an old version shows an update notice, and a version below `min` pauses automatic analysis and asks you to update.
-To publish a new plugin: change `Version` in `BridgeServer.cs`, then run `plugin\build.ps1 -Publish` (add `-MinCompatible <new version>` for incompatible changes).
+To release: change `VERSION` in `bridge/bg_advisor_bridge.py` and `latest` in `web/plugin/version.json` (CI checks they match; raise `min` for incompatible changes),
+merge, then push the tag `bridge-v<version>`. `.github/workflows/bridge.yml` tests it, builds the Windows and macOS programs with PyInstaller and publishes the release.
+Tests: `python -m unittest discover -s tests -p "test_*.py"`.
 
 ## What affects the score and what does not
 
@@ -190,8 +207,8 @@ Refreshing, freezing, selling minions, hero choice, trinket choice, discovering 
 | `web/js/powerlog.js`, `bglog.js` | parse Power.log, extract combat boards and plays |
 | `web/js/scene.js`, `simcore.js`, `sim.js` | rebuild the position, parallel simulation (one simulator per Web Worker) |
 | `web/js/scoring.js`, `positioning.js`, `decisions.js`, `luck.js`, `review.js` | scoring, luck |
-| `web/js/app.js`, `report.js`, `store.js`, `share.js` | interface (plugin connection, backup sync), reports, IndexedDB, import and export |
-| `plugin/` | HDT plugin (C#): local bridge server that opens the page when a game ends; backs up logs and reports (`Backup.cs`) |
+| `web/js/app.js`, `report.js`, `store.js`, `share.js` | interface (Bridge connection, backup sync), reports, IndexedDB, import and export |
+| `bridge/` | BG Advisor Bridge (Python, Windows and macOS): local server that hands the page the logs and opens it when a game ends; backs up logs and reports |
 
 Pushing to `main` makes GitHub Actions build the WebAssembly and deploy to GitHub Pages.
 

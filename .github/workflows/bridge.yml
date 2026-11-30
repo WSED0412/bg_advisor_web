@@ -1,0 +1,97 @@
+name: Build BG Advisor Bridge
+
+# Builds bridge/bg_advisor_bridge.py into one program per system with PyInstaller. A tag
+# bridge-v<version> (the same as VERSION in the script and "latest" in web/plugin/version.json)
+# publishes them, with the script itself and their SHA-256, as a GitHub release; pull requests
+# that touch the Bridge and manual runs only build and test (the builds stay as workflow artifacts).
+
+on:
+  push:
+    tags: ['bridge-v*']
+  pull_request:
+    paths:
+      - 'bridge/**'
+      - 'tests/test_bridge.py'
+      - '.github/workflows/bridge.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            out: BgAdvisorBridge-windows.exe
+          - os: macos-latest   # Apple silicon; Intel Macs run the .py with python3
+            out: BgAdvisorBridge-macos.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: '3.12'
+
+      - name: Test
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          got=$(python -c "import sys; sys.path.insert(0, 'bridge'); import bg_advisor_bridge as b; print(b.VERSION)")
+          test "bridge-v$got" = "${GITHUB_REF_NAME}"
+
+      - name: Build
+        shell: bash
+        run: |
+          python -m pip install pyinstaller==6.22.3
+          pyinstaller --onefile --console --name BgAdvisorBridge-${{ runner.os == 'Windows' && 'windows' || 'macos' }} bridge/bg_advisor_bridge.py
+          ls -la dist
+
+      - name: Check the program starts
+        shell: bash
+        run: ./dist/BgAdvisorBridge-${{ runner.os == 'Windows' && 'windows.exe' || 'macos' }} --help
+
+      # A browser download loses the execute bit (so does upload-artifact): ship the Mac program
+      # in a zip, which keeps it.
+      - name: Zip the macOS program
+        if: runner.os == 'macOS'
+        run: |
+          chmod +x dist/BgAdvisorBridge-macos
+          ditto -c -k --keepParent dist/BgAdvisorBridge-macos dist/BgAdvisorBridge-macos.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ${{ matrix.out }}
+          path: dist/${{ matrix.out }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp bridge/bg_advisor_bridge.py dist/
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --title "BG Advisor Bridge ${GITHUB_REF_NAME#bridge-v}" \
+            --notes "Windows: BgAdvisorBridge-windows.exe. macOS (Apple silicon): BgAdvisorBridge-macos.zip (unzip, then run BgAdvisorBridge-macos). Any system with Python 3.9+: bg_advisor_bridge.py. SHA-256 in SHA256SUMS.txt." \
+            *

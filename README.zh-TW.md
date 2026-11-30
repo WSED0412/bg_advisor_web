@@ -5,7 +5,7 @@
 **網址：<https://wsed0412.github.io/bg_advisor_web/>**
 
 讀取爐石戰記的 `Power.log`，用 [TavernGym](https://github.com/MCG-NJU/AutoTavern) 模擬器重建每回合的戰鬥，
-替英雄戰場的決策打分數。搭配 Hearthstone Deck Tracker 外掛使用：所有分析都在你的瀏覽器裡進行，紀錄檔不會上傳，
+替英雄戰場的決策打分數。搭配在你電腦上執行的小程式 BG Advisor Bridge（Windows、macOS）使用：所有分析都在你的瀏覽器裡進行，紀錄檔不會上傳，
 紀錄檔和報告都會備份在你的電腦上。
 
 - **站位**：試過所有排法，和你的排法比勝率（怎麼排都很難贏時改比受到的傷害）
@@ -22,103 +22,115 @@
 
 ## 使用方式
 
-網頁透過 **Hearthstone Deck Tracker（HDT）外掛**讀取爐石的紀錄檔，不需要選資料夾或上傳檔案；
-Chrome、Edge、Brave、Firefox 都能用。
+網頁透過 **BG Advisor Bridge** 讀取爐石的紀錄檔。它是在你電腦上執行的小程式，**Windows 和 macOS 都能用**，不需要 Hearthstone Deck Tracker；
+也不需要選資料夾或上傳檔案。Chrome、Edge、Brave、Firefox 都可以。
 
-1. 下載網站上的 `plugin/BgAdvisorBridge.dll`，在檔案上按右鍵 › 內容 › 勾選「解除封鎖」。
-2. 放進 `%AppData%\HearthstoneDeckTracker\Plugins`，重新啟動 HDT，在 選項 › 追蹤器 › 外掛 啟用「Battleground Advisor」。
-3. 在外掛清單選 Battleground Advisor，按「開啟復盤網頁 Open review page」（第一次一定要從 HDT 開啟，網頁才會拿到外掛的連線密碼）；
-   瀏覽器問「存取本機網路上的裝置」時按允許。之後也可以直接打開 <https://wsed0412.github.io/bg_advisor_web/> 按「連線 HDT 外掛」。
+> **HDT 從 2026-11-30 起不再載入外掛。** 原本的 HDT 外掛（`BgAdvisorBridge.dll`，到 0.4.4）由 BG Advisor Bridge 0.5.0 取代；
+> 兩者的連線方式相同，「文件/BG Advisor」裡的備份和網頁的配對都會沿用。
 
-之後每局英雄戰場結束，HDT 會自動打開這局的報告（網頁開著的話會直接在那個分頁分析）。
-外掛只在 `127.0.0.1` 上提供 `Power.log` 給這個網站讀取（其他網站、其他電腦都讀不到），不會上傳任何東西。
-爐石的 `log.config` 需開啟 `[Power]` 紀錄（HDT 會幫你設定）。
+1. 到 [Releases](https://github.com/WSED0412/bg_advisor_web/releases/latest) 下載：
+   - Windows：`BgAdvisorBridge-windows.exe`
+   - macOS（Apple 晶片）：`BgAdvisorBridge-macos.zip`（解壓縮後是 `BgAdvisorBridge-macos`）
+   - 有 Python 3.9 以上的任何系統（Intel Mac 也是）：`bg_advisor_bridge.py`，用 `python3 bg_advisor_bridge.py` 執行
+2. 執行它。執行檔沒有程式碼簽章：Windows 出現 SmartScreen 時按「其他資訊 › 仍要執行」。macOS 會說無法驗證開發者
+   （macOS 15 起按右鍵 › 打開已經無法略過）：在終端機執行一次 `xattr -d com.apple.quarantine BgAdvisorBridge-macos`，再執行
+   `./BgAdvisorBridge-macos`；或被擋下一次後，到 系統設定 › 隱私權與安全性 按「強制打開」。
+3. 它會打開網頁，網址裡帶著連線密碼（配對）；瀏覽器問「存取本機網路上的裝置」時按允許。
+   之後也可以直接打開 <https://wsed0412.github.io/bg_advisor_web/> 按「連線 BG Advisor Bridge」。
+
+打英雄戰場時讓它的視窗開著：每局結束它會打開這局的報告（網頁開著的話會直接在那個分頁分析）。
+它只在本機 `127.0.0.1` 提供 `Power.log` 給這個網站（其他網站、其他電腦都讀不到），不會上傳任何東西。
+
+爐石要在 `log.config` 開啟 `[Power]` 紀錄才會寫 `Power.log`。Bridge 啟動時會自動開啟（原檔備份為 `log.config.bak`；
+加 `--no-log-config` 可略過）；爐石若正開著，請重開。
+
+| | log.config | 紀錄檔資料夾 |
+|---|---|---|
+| Windows | `%LOCALAPPDATA%\Blizzard\Hearthstone\log.config` | 爐石安裝資料夾下的 `Logs`（從登錄檔找，找不到用 Program Files） |
+| macOS | `~/Library/Preferences/Blizzard/Hearthstone/log.config` | `/Applications/Hearthstone/Logs` |
+
+選項：`--log-dir <Logs 資料夾>`（爐石裝在別處時）、`--backup-dir`、`--no-browser`（不要自己打開瀏覽器）、`--reset-token`。
 
 ### 備份
 
-外掛 0.3.0 起會把資料備份在 **文件\BG Advisor**：
+資料會備份在 **文件/BG Advisor**（和 HDT 外掛 0.3.0 起用的是同一個資料夾）：
 
 | 資料夾 | 內容 |
 |---|---|
-| `logs\` | 每個有英雄戰場對局的 `Power.log`（gzip 壓縮）。HDT 啟動時和每局結束後更新；爐石只保留最近幾次的紀錄檔，這裡會一直留著 |
-| `reports\` | 網頁做出的每一份報告（JSON）。分析完就存一份 |
-| `reports\deleted\` | 在網頁上刪掉的報告，移到這裡而不是真的刪除 |
+| `logs/` | 每個有英雄戰場對局的 `Power.log`（gzip 壓縮）。Bridge 啟動時和每局結束後更新；爐石只保留最近幾次的紀錄檔，這裡會一直留著 |
+| `reports/` | 網頁產生的每一份報告（JSON），分析完立刻存 |
+| `reports/deleted/` | 在網頁上刪除的報告會移到這裡，不會真的刪掉 |
 
-- 網頁連上外掛時，兩邊缺的報告會互相補齊：清除瀏覽器資料、換瀏覽器或換電腦（把整個資料夾複製過去）後，重新連線就會還原。
-- 網頁上的「分析備份裡所有對局」會把備份裡還沒有報告的對局全部分析一遍（模擬器或評分更新後，也可以先刪掉報告再重新分析）。
-- 想要異地備份，把 `文件\BG Advisor` 放進 OneDrive 或其他雲端硬碟同步即可。
+- 網頁連上 Bridge 時，兩邊缺的報告會互相補齊：清除瀏覽器資料、換瀏覽器或換電腦（把整個資料夾複製過去）後，重新連線就會還原。
+- 網頁上的「分析備份裡所有對局」會分析備份裡還沒有報告的每一局（模擬器或評分更新後，可以先刪掉報告再重新分析）。
+- 想要異地備份，把 `文件/BG Advisor` 放進 OneDrive、iCloud 雲碟或其他雲端硬碟同步即可。
 
 ### 匯入、匯出報告
 
-- 報告列表上方的「匯出全部報告」把所有報告存成一個 JSON 檔；每份報告最下面的「匯出這份報告」只存那一份。
-- 「匯入報告」讀回這種檔案（可以一次選多個），不需要外掛。用來分享給別人、搬到別的瀏覽器都可以。
-- 已經有的報告不會被覆蓋；別人的報告在列表上會標「匯入（玩家名稱）」。有連線外掛的話，匯入的報告也會存進備份。
-- 匯出時會問要不要隱藏你的 BattleTag（例如 `名字#1234`），要分享給別人時請選隱藏；對手的名稱不會被換掉。紀錄檔本身不會被匯出。
-- 匯入的檔案會先檢查格式，並把可能被當成 HTML 的字元換掉，別人給的檔案不能在網頁上執行程式。
+- 報告列表上方的「匯出全部報告」把所有報告存成一個 JSON 檔；報告最下面的「匯出這份報告」只存那一份。
+- 「匯入報告」讀回這種檔案（可以一次選多個），不需要 Bridge。用來分享給別人、搬到別的瀏覽器都可以。
+- 已經有的報告不會被覆蓋；別人的報告在列表上會標「匯入（玩家名稱）」。有連線 Bridge 的話，匯入的報告也會存進備份。
+- 匯出時會問要不要隱藏你的 BattleTag（例如 `Name#1234`），分享給別人時建議隱藏；對手的名稱不會被換掉。紀錄檔本身不會被匯出。
+- 匯入的檔案會檢查格式，並把可能被當成 HTML 的字元轉義，所以別人給的檔案不能在網頁裡執行程式。
 
 ### 隱私與安全
 
-以下依照目前的程式碼（外掛 0.4.4）說明。
+以下依照目前的程式碼（BG Advisor Bridge 0.5.0，`bridge/bg_advisor_bridge.py`，只用 Python 標準函式庫）說明。
 
-**外掛讀取的檔案**
-- 爐石的 `Logs` 資料夾（HDT 設定的爐石安裝位置，找不到時用 `C:\Program Files (x86)\Hearthstone\Logs`）裡的
-  `Hearthstone_*\Power.log` 和 `Power.log`。網頁只能讀到這份清單裡的檔案，讀不到電腦上的其他檔案。
-- Windows 登錄檔裡瀏覽器的安裝路徑：對局結束後外掛用 Windows 的預設瀏覽器打開報告，只有預設瀏覽器打不開時，才改用網頁上次所在的瀏覽器。
+**Bridge 讀取的檔案**
+- 爐石 `Logs` 資料夾（見上表，或 `--log-dir`）裡的 `Hearthstone_*/Power.log` 和 `Power.log`。網頁只讀得到這份清單裡的檔案，讀不到電腦上其他東西。
+- Windows 上的登錄檔：爐石的安裝位置，以及瀏覽器的安裝路徑（`App Paths`），用來在網頁上次所在的瀏覽器打開報告（找不到時用預設瀏覽器）。
+- 讀一次 HDT 外掛的 `%AppData%\HearthstoneDeckTracker\BgAdvisorToken.txt` 和 `BgAdvisor.txt`，讓和外掛配對過的網頁不用重新配對。
 
-**外掛寫入的檔案**
-- `文件\BG Advisor\logs\<工作階段>.Power.log.gz`：只備份含有英雄戰場對局的紀錄檔。
-  沒有英雄戰場的紀錄檔會留下一個空的 `<工作階段>.nobg`，檔案沒變就不再重讀。
-- `文件\BG Advisor\reports\<key>.json`：網頁產生的報告；在網頁上刪除的報告會移到 `reports\deleted`，不會真的刪掉。
-  連到外掛的其他瀏覽器也會跟著刪掉它們的那份，被刪掉的對局也不會再被自動分析。
-- `%AppData%\HearthstoneDeckTracker\BgAdvisor.txt`：只記錄網頁上次在哪個瀏覽器（預設瀏覽器打不開時才用）。
-- `%AppData%\HearthstoneDeckTracker\BgAdvisorToken.txt`：外掛的連線密碼（token，見下方）。
+**Bridge 寫入的檔案**
+- `文件/BG Advisor/logs/<工作階段>.Power.log.gz`：只備份含有英雄戰場對局的紀錄檔。
+  沒有英雄戰場的紀錄檔會在那裡留一個空的 `<工作階段>.nobg`，紀錄檔沒變就不會再讀一次。
+- `文件/BG Advisor/reports/<key>.json`：網頁產生的報告；在網頁上刪除的報告會移到 `reports/deleted`，不會真的刪掉。
+  連到 Bridge 的其他瀏覽器也會跟著刪掉它們的那份，被刪掉的對局也不會再被自動分析。
+- 爐石的 `log.config`（只改 `[Power]` 段落，其他段落和設定保留；第一次改之前的原檔存成 `log.config.bak`）。
+- 設定資料夾（Windows `%AppData%\BG Advisor`、macOS `~/Library/Application Support/BG Advisor`）裡的 `token.txt`（連線密碼，見下方）、
+  `browser.txt`（網頁上次所在的瀏覽器）和 `bridge.log`（執行紀錄）。
 
 **網路**
-- 外掛只在本機 `127.0.0.1` 的 47613～47617 埠提供資料，其他電腦連不到；外掛不會主動連線到任何網站。
-- 網頁只向 GitHub Pages（`wsed0412.github.io`）下載檔案，再向本機的外掛讀紀錄檔：這個網站本身的檔案（程式、模擬器、卡牌名稱、
-  `plugin/version.json`），加上作者各個網頁共用的選單 `/nav.js`（放在作者的網站 repo，不在這個 repo 裡）。
-  沒有分析追蹤、廣告或其他來源的程式；GitHub 會像其他網站一樣看到你的 IP。
-- 瀏覽器用網址來區分各網站的儲存空間，而 `wsed0412.github.io` 底下的每個頁面（同一位作者的其他專案）都算同一個網站：
-  那些頁面和這個網頁共用儲存空間，包括外掛的連線密碼。其他網站的頁面，或你電腦上的網頁，都讀不到。
+- Bridge 只在本機 `127.0.0.1` 的 47613～47617 埠提供資料，其他電腦連不到。它唯一的對外連線是啟動時連本機 `127.0.0.1` 的這幾個埠，
+  看是不是已經有一個 Bridge 在執行；不會連到任何網站。
+- 網頁只向 GitHub Pages（`wsed0412.github.io`）下載檔案，再向本機的 Bridge 讀紀錄檔：這個網站本身的檔案（程式、模擬器、
+  卡牌名稱、`plugin/version.json`），加上作者各個網頁共用的選單 `/nav.js`（放在作者的網站 repo，不在這個 repo）。
+  沒有分析追蹤、廣告或其他來源的程式；和任何網站一樣，GitHub 看得到你的 IP。
+- 瀏覽器依網站位址分開儲存空間，而 `wsed0412.github.io` 底下的每個頁面（同一位作者的其他專案）都算同一個網站：
+  那些頁面和這個網頁共用儲存空間，包括 Bridge 的連線密碼。其他網站的頁面，或你電腦上的網頁，都讀不到。
 - 分析在瀏覽器裡進行，紀錄檔和報告都不會上傳。報告存在瀏覽器的 IndexedDB（只有這個網站讀得到）和上面的備份資料夾。
 
-**報告裡有什麼**：你的 BattleTag、對手在紀錄檔裡的名稱、英雄、每回合雙方的隨從和評分。
+**報告裡有什麼**：你的 BattleTag、紀錄檔裡的對手名稱、英雄、每回合的場面和分數。
 
-**匯出**：匯出時會問要不要隱藏你的 BattleTag；選「是」會把你的名稱（含 `#1234` 和不含的寫法）換成 `Player`，
-對手的名稱不會被換掉。報告的 key（對局的編號）只有對局的日期和開始時間（`20261020_021802_6826019`），
-不含任何名稱；Python 版對同一局也給一樣的 key。
+**匯出**：會問要不要隱藏你的 BattleTag；選隱藏的話，你的名稱（含與不含 `#1234`）都換成 `Player`。對手名稱保留。
+報告的 key（對局 id）只有對局的日期和開始時間（`20261020_021802_6826019`），沒有名稱；Python 版對同一局會產生同樣的 key。
 
-**誰能存取外掛**
-- **連線密碼（token）**：外掛第一次啟動時用密碼學安全的亂數產生 32 bytes（43 個字元），存在 `BgAdvisorToken.txt`，之後沿用。
-  外掛打開網頁時把它放在網址 `#/bridge/<埠>/<token>`；網頁把它存進瀏覽器（IndexedDB），並立刻從網址上拿掉。
-- 讀紀錄檔、讀寫或刪除備份的報告，都要帶 `Authorization: Bearer <token>`，外掛用常數時間比較，不符回 401。
-  沒有 token 時 `/status` 只回答外掛的名稱和版本，不含任何路徑；網頁會請你從 HDT 開啟一次。
-  所以本機其他程式開的網頁（任何埠的 localhost）就算來源被允許，也讀不到紀錄檔、改不了備份。
-- 另外仍然只接受 `Host` 是 `127.0.0.1` 或 `localhost` 的請求（防 DNS rebinding），瀏覽器裡也只有這個網站和本機網頁能讀取回應，
-  其他網站的請求直接拒絕。
-- **換密碼**：HDT 的外掛選單有「Battleground Advisor：重設網頁連線 Reset web connection」，會產生新的 token 並用新網址打開網頁；
-  舊的網頁之後會被拒絕，需要從 HDT 重新開啟。也可以刪掉 `BgAdvisorToken.txt` 再重開 HDT。
-- **限制**：token 也會留在瀏覽器的網站資料和瀏覽紀錄（網址的 # 部分）裡；能讀到這些的本機程式本來就能直接讀紀錄檔。
-  網站的網址 `wsed0412.github.io` 和同一個 GitHub 帳號的其他 GitHub Pages 網站共用同一個來源，那些網站的程式也能讀到這個網站存的 token。
-- 外掛 0.4.0 以前沒有 token：本機任何網頁都能讀紀錄檔、改備份，請更新。
+**誰能存取 Bridge**
+- **連線密碼（token）**：Bridge 第一次啟動時用密碼學安全的亂數產生 32 bytes（43 個字元），存在 `token.txt` 之後重複使用。
+  Bridge 打開網頁時把它放在網址 `#/bridge/<埠>/<token>`；網頁把它存進瀏覽器（IndexedDB），並立刻從網址上拿掉。
+- 讀紀錄檔、讀寫或刪除備份的報告，都要帶 `Authorization: Bearer <token>`，Bridge 用常數時間比較，不符回 401。
+  沒有 token 時 `/status` 只回答 Bridge 的名稱和版本，不含任何路徑；網頁會請你從 Bridge 開啟一次。
+  所以你電腦上其他程式提供的網頁（任何埠的 localhost），就算來源被允許，也讀不到紀錄檔、改不了備份。
+- 另外只接受 `Host` 是 `127.0.0.1` 或 `localhost` 的請求（防 DNS rebinding），瀏覽器裡也只有這個網站和本機網頁能讀回應；其他網站的請求一律拒絕。
+- **換密碼**：用 `--reset-token` 執行一次，再重新啟動；它會用新網址打開網頁，舊的網頁之後會被拒絕。也可以刪掉 `token.txt`。
+- **限制**：token 也留在瀏覽器的網站資料和瀏覽紀錄裡（網址的 `#` 後面）；讀得到這些的本機程式，本來就能直接讀紀錄檔。
+  `wsed0412.github.io` 和同一個 GitHub 帳號的其他 GitHub Pages 網站是同一個來源，它們的程式讀得到這個網站存的 token。
+- HDT 外掛 0.4.0 以前沒有 token。HDT 已經不再載入任何外掛，請改用 Bridge。
 
-**檢查下載的外掛**：`plugin/version.json` 裡的 `sha256` 是網站上 DLL 的 SHA-256（由 `plugin\build.ps1 -Publish`
-產生，CI 會檢查兩者一致）。下載後在 PowerShell 執行：
+**檢查下載的檔案**：每個 Release 的 `SHA256SUMS.txt` 列出檔案的 SHA-256，由從這個 repo 建置它們的 GitHub Actions（`.github/workflows/bridge.yml`）產生。
+Windows：`(Get-FileHash .\BgAdvisorBridge-windows.exe -Algorithm SHA256).Hash`；macOS：`shasum -a 256 BgAdvisorBridge-macos.zip`。
+執行檔沒有程式碼簽章，所以第一次執行時 SmartScreen、Gatekeeper 會詢問，防毒軟體也可能誤報。
+完全不想執行編譯好的檔案的話，直接執行 `bridge/bg_advisor_bridge.py`：一個看得懂的檔案，只用標準函式庫。
 
-```powershell
-(Get-FileHash "$env:USERPROFILE\Downloads\BgAdvisorBridge.dll" -Algorithm SHA256).Hash
-```
+### Bridge 更新與發布
 
-和網頁安裝說明裡顯示的 SHA-256 比對（不分大小寫）。DLL 沒有程式碼簽章，所以 Windows 會要求「解除封鎖」，
-防毒軟體也可能誤報；可以從原始碼自己編譯（見下一節），建置是可重現的（`/deterministic`），結果應和網站上的 DLL 位元組相同。
+Bridge 很少需要更新：卡牌資料、評分和介面都在網站上，網站更新後重新整理網頁就好。真的有新版時，
+網頁連線時會和 `web/plugin/version.json` 比對版本；舊版會顯示更新提示，低於 `min` 的版本會暫停自動分析並請你更新。
 
-### 外掛更新與編譯
-
-自己編譯：`powershell -ExecutionPolicy Bypass -File plugin\build.ps1 -Install`（需要 Visual Studio Build Tools）。
-
-外掛很少需要更新：卡片資料、評分和介面都在網站上，網站更新後重新整理頁面即可。外掛真的出新版時，
-網頁連線時會比對 `web/plugin/version.json`，舊版會看到更新提示；低於 `min` 的版本會暫停自動分析並請你更新。
-發布新版外掛：改 `BridgeServer.cs` 的 `Version`，再執行 `plugin\build.ps1 -Publish`（不相容的改動加上 `-MinCompatible 新版本`）。
+發布方式：改 `bridge/bg_advisor_bridge.py` 的 `VERSION` 和 `web/plugin/version.json` 的 `latest`（CI 會檢查兩者一致；不相容的改動要調高 `min`），
+合併後推送 tag `bridge-v<版本>`。`.github/workflows/bridge.yml` 會跑測試、用 PyInstaller 建出 Windows 和 macOS 版並發布到 Releases。
+測試：`python -m unittest discover -s tests -p "test_*.py"`。
 
 ## 哪些東西會影響分數、哪些不會
 
@@ -192,8 +204,8 @@ Chrome、Edge、Brave、Firefox 都能用。
 | `web/js/powerlog.js`、`bglog.js` | 解析 Power.log、擷取戰鬥陣容與出牌 |
 | `web/js/scene.js`、`simcore.js`、`sim.js` | 重建局面、平行模擬（每個 Web Worker 一份模擬器） |
 | `web/js/scoring.js`、`positioning.js`、`decisions.js`、`luck.js`、`review.js` | 評分、運氣 |
-| `web/js/app.js`、`report.js`、`store.js`、`share.js` | 介面（連線外掛、同步備份）、報告、IndexedDB、匯入匯出 |
-| `plugin/` | HDT 外掛（C#）：本機橋接伺服器，對局結束時打開網頁；備份紀錄檔和報告（`Backup.cs`） |
+| `web/js/app.js`、`report.js`、`store.js`、`share.js` | 介面（連線 Bridge、同步備份）、報告、IndexedDB、匯入匯出 |
+| `bridge/` | BG Advisor Bridge（Python，Windows 和 macOS）：本機伺服器，把紀錄檔交給網頁、對局結束時打開網頁；備份紀錄檔和報告 |
 
 推上 `main` 後，GitHub Actions 會編譯 WebAssembly 並部署到 GitHub Pages。
 
