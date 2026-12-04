@@ -217,7 +217,7 @@ function positioning2(r) {
     const extra = sim ? `<div class="row"><span class="lbl">${esc(t('r.sim'))}</span>${bar(sim)}<span>${otext2(sim)}</span></div>` : '';
     if (!r.pos_skip) return extra;
     return `<h3>${esc(t('r.positioning'))} ${scoreHtml(null)}</h3>`
-      + `<div class="note">${esc(t(`pos.skip.${r.pos_skip.code}`, r.pos_skip))}</div>${extra}`;
+      + `<div class="note">${esc(t(`pos.skip.${r.pos_skip.code}`, { ...r.pos_skip, card: r.pos_skip.card ? card(r.pos_skip.card) : '' }))}</div>${extra}`;
   }
   const same = p.mine_cards.join() === p.best_cards.join();
   let h = `<h3>${esc(t('r.positioning'))} ${scoreHtml(p.score)} <span class="mute small">${esc(verdictOf(p.score))}・${esc(t('r.arrangements', { n: p.arrangements }))}</span></h3>`

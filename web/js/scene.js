@@ -4,7 +4,7 @@
 // included; TavernGym adds board auras itself, so after setup the stored stats are corrected
 // until TavernGym shows the same numbers (otherwise an aura would count twice).
 
-import { nameOf, resolve } from './cards.js';
+import { card, nameOf, resolve } from './cards.js';
 import { parseState, dumpState } from './simcore.js';
 
 export const ME = 0, OPP = 1;
@@ -13,7 +13,30 @@ const NEUTRAL_HERO = 'TB_BaconShop_HERO_16';
 const KEYWORDS = new Set(['TAUNT', 'DIVINE_SHIELD', 'WINDFURY', 'REBORN', 'VENOMOUS', 'POISONOUS',
   'STEALTH', 'MAGNETIC', 'MEGA_WINDFURY', 'CLEAVE', 'IMMUNE', 'IMMUNE_ATTACKING']);
 
-export class SceneError extends Error {}
+export class SceneError extends Error {
+  // `code` 'unimplemented' / 'reworked' (with `card`): the simulator knows the card but not its
+  // effect yet, or only its effect from before a rework.
+  constructor(msg, code = null, cardId = null) {
+    super(msg);
+    this.code = code;
+    this.card = cardId;
+  }
+}
+
+// New patch content whose effect TavernGym does not run yet would play as a blank card, and a
+// reworked card as its old self, quietly skewing the result: refuse the scene instead.
+// Keyword-only cards count as implemented.
+function notCurrent(id) {
+  const c = card(id);
+  if (c?.implemented === false) return 'unimplemented';
+  if (c?.reworked) return 'reworked';
+  return null;
+}
+
+function requireImplemented(id) {
+  const why = notCurrent(id);
+  if (why) throw new SceneError(`TavernGym has no current effect for ${id}`, why, id);
+}
 
 const A_PLAY = 46, N_POS = 8;
 
@@ -59,8 +82,13 @@ function setupPlayer(g, p, side, notes) {
   let heroSet = false;
   if (hero) {
     try {
-      debug(g, { cmd: 'set_hero', p, hero: resolve(hero, 'hero').id });
-      heroSet = true;
+      const h = resolve(hero, 'hero');
+      if (h.hero_power_id && notCurrent(h.hero_power_id)) {
+        notes.push({ code: 'unimplemented_hero', card: hero });
+      } else {
+        debug(g, { cmd: 'set_hero', p, hero: h.id });
+        heroSet = true;
+      }
     } catch {
       notes.push({ code: 'unknown_hero', card: hero });
     }
@@ -109,6 +137,7 @@ function setupPlayer(g, p, side, notes) {
   if (board.length > 7) throw new SceneError('a warband holds at most 7 minions');
   board.forEach((m, i) => {
     const cid = cardId(m.card, 'minion');
+    requireImplemented(cid);
     debug(g, { cmd: 'add_minion', p, zone: 'board', card: cid, golden: !!m.golden,
                atk: m.atk ?? null, hp: m.hp ?? null });
     if ('keywords' in m) {
@@ -124,6 +153,7 @@ function setupPlayer(g, p, side, notes) {
     let c = null;
     try { c = h.card ? resolve(h.card) : null; } catch { c = null; }
     if (!c) throw new SceneError(`TavernGym does not know card ${h.card}`);
+    requireImplemented(c.id);
     if (c.kind === 'minion') {
       debug(g, { cmd: 'add_minion', p, zone: 'hand', card: c.id, golden: !!h.golden,
                  atk: h.atk ?? null, hp: h.hp ?? null });

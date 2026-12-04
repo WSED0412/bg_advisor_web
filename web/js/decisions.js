@@ -61,6 +61,7 @@ function setup(engine, plays, combat, notes) {
   try {
     g = build(engine, sceneFor(plays, combat), notes);
   } catch (e) {
+    if (e instanceof SceneError && e.code) throw new Skip(e.code, { card: e.card });
     if (e instanceof SceneError) throw new Skip('scene', { msg: e.message });
     throw e;
   }
