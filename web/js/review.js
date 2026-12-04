@@ -116,6 +116,13 @@ async function reviewPositioning(engine, sim, combat, prec, rr) {
     rep = await evaluateGame(sim, g, prec.pos, prec.screen);
   } catch (e) {
     if (!(e instanceof SceneError) && !(e instanceof Error)) throw e;
+    if (e instanceof SceneError && e.code) {
+      rr.positioning_skip = e.code === 'reworked'
+        ? `「${nameOf(e.card)}」這次改版改了效果，模擬器還是舊的`
+        : `模擬器還沒有「${nameOf(e.card)}」的效果`;
+      rr.pos_skip = { code: e.code, card: e.card };
+      return null;
+    }
     rr.positioning_skip = `無法模擬（${e.message}）`;
     rr.pos_skip = { code: 'sim_failed', msg: e.message };
     return null;

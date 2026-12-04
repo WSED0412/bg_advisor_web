@@ -181,6 +181,8 @@ const STR = {
     'pos.skip.no_opp_minions': '對手場上沒有隨從',
     'pos.skip.single_order': '只有一種排法，不評分',
     'pos.skip.sim_failed': '無法模擬（{msg}）',
+    'pos.skip.unimplemented': '模擬器還沒有「{card}」的效果（新改版的卡），不評分',
+    'pos.skip.reworked': '「{card}」這次改版改了效果，模擬器還是舊的，不評分',
 
     'verdict.good': '最佳或接近最佳',
     'verdict.ok': '還可以更好',
@@ -251,6 +253,8 @@ const STR = {
     'skip.gets_cards': '{card} 的效果是拿牌，不影響這場戰鬥',
     'skip.unknown_card': '模擬器不認得 {card}',
     'skip.scene': '無法重建局面（{msg}）',
+    'skip.unimplemented': '模擬器還沒有「{card}」的效果（新改版的卡）',
+    'skip.reworked': '「{card}」這次改版改了效果，模擬器還是舊的',
     'skip.hero_power_differs': '模擬器中的英雄技能（{sim}）和實際的（{real}）不同',
     'skip.cannot_play': '模擬器裡無法打出：{msg}',
     'skip.no_target_needed': '模擬器裡這張牌不需要選目標',
@@ -267,6 +271,7 @@ const STR = {
     'skip.magnet_new_minion': '磁力吸附到同一輪中剛打出的隨從',
 
     'note.unknown_hero': '模擬器不認得英雄「{card}」，改用沒有戰鬥效果的英雄',
+    'note.unimplemented_hero': '模擬器還沒有英雄「{card}」現在的技能，改用沒有戰鬥效果的英雄',
     'note.unknown_trinket': '模擬器不認得飾品「{card}」，沒有放進模擬',
     'note.unknown_hero_power': '模擬器不認得英雄技能「{card}」，改用英雄原本的技能',
     'note.unknown_reward': '模擬器不認得任務獎勵「{card}」，沒有放進模擬',
@@ -420,6 +425,8 @@ const STR = {
     'pos.skip.no_opp_minions': 'The opponent had no minions',
     'pos.skip.single_order': 'Only one possible order; not scored',
     'pos.skip.sim_failed': 'Could not be simulated ({msg})',
+    'pos.skip.unimplemented': 'The simulator does not have the effect of "{card}" yet (new patch card); not scored',
+    'pos.skip.reworked': '"{card}" was reworked this patch and the simulator still has the old effect; not scored',
 
     'verdict.good': 'best or close to it',
     'verdict.ok': 'could be better',
@@ -490,6 +497,8 @@ const STR = {
     'skip.gets_cards': '{card} gives cards; it does not change this combat',
     'skip.unknown_card': 'The simulator does not know {card}',
     'skip.scene': 'The board could not be rebuilt ({msg})',
+    'skip.unimplemented': 'The simulator does not have the effect of "{card}" yet (new patch card)',
+    'skip.reworked': '"{card}" was reworked this patch and the simulator still has the old effect',
     'skip.hero_power_differs': "The simulator's Hero Power ({sim}) differs from the real one ({real})",
     'skip.cannot_play': 'Could not be played in the simulator: {msg}',
     'skip.no_target_needed': 'In the simulator this card needs no target',
@@ -506,6 +515,7 @@ const STR = {
     'skip.magnet_new_minion': 'Magnetized onto a minion played in the same sequence',
 
     'note.unknown_hero': 'The simulator does not know the hero "{card}"; a hero without combat effects was used',
+    'note.unimplemented_hero': 'The simulator does not have the current Hero Power of "{card}"; a hero without combat effects was used',
     'note.unknown_trinket': 'The simulator does not know the trinket "{card}"; it was left out',
     'note.unknown_hero_power': "The simulator does not know the Hero Power \"{card}\"; the hero's own was used",
     'note.unknown_reward': 'The simulator does not know the Quest Reward "{card}"; it was left out',
