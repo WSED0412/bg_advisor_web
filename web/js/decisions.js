@@ -40,6 +40,7 @@ export function isMagnetic(cid) {
 function sceneFor(plays, combat) {
   const s = combatScene(combat);
   s.me.board = plays[0].boardBefore.map(minionScene);
+  delete s.me.held;  // the hand at combat time; these scenes are before the plays
   s.me.hand = [];
   for (const p of plays) {
     if (p.kind === 'HERO_POWER') continue;
@@ -61,6 +62,7 @@ function setup(engine, plays, combat, notes) {
   try {
     g = build(engine, sceneFor(plays, combat), notes);
   } catch (e) {
+    if (e instanceof SceneError && e.code) throw new Skip(e.code, { card: e.card });
     if (e instanceof SceneError) throw new Skip('scene', { msg: e.message });
     throw e;
   }
@@ -323,6 +325,12 @@ export async function scorePick(engine, sim, pick, combats, n = 1000) {
       } catch (e) {
         if (!(e instanceof SceneError)) throw e;
         outs = e.message;
+        break;
+      }
+      // A third copy of a minion on the warband turns Golden when added: not the board that fought.
+      if (JSON.parse(g.stateJson()).players[ME].board.length !== sc.me.board.length) {
+        g.free();
+        outs = '換成這張會在場上湊成三連，無法直接比較';
         break;
       }
       try {

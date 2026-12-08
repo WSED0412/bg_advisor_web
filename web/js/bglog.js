@@ -8,7 +8,7 @@
 //   Start of Combat effect, so that is where a combat is captured.
 
 import { PowerLog, iterGames } from './powerlog.js';
-import { card as cardOf, baseId } from './cards.js';
+import { card as cardOf, baseId, idOfDbf, magnetOf, resolve } from './cards.js';
 
 const KW_TAGS = ['TAUNT', 'DIVINE_SHIELD', 'REBORN', 'POISONOUS', 'VENOMOUS', 'STEALTH', 'CLEAVE', 'IMMUNE'];
 const PLAYABLE = new Set(['MINION', 'BATTLEGROUND_SPELL', 'SPELL']);
@@ -21,20 +21,102 @@ export function minionOf(e) {
   const wf = e.get('WINDFURY');
   if (wf >= 3 || e.get('MEGA_WINDFURY')) kws.push('MEGA_WINDFURY');
   else if (wf) kws.push('WINDFURY');
-  return { card: baseId(e.cardId), atk: e.get('ATK'), hp: e.get('HEALTH') - e.get('DAMAGE'), keywords: kws, entity: e.id };
+  const cid = baseId(e.cardId);
+  const m = { card: cid, atk: e.get('ATK'), hp: e.get('HEALTH') - e.get('DAMAGE'), keywords: kws, entity: e.id };
+  const base = stripG(cid);
+  const [tag, conv] = COUNTER_TAGS[base] || [];
+  if (tag && tag in e.tags) {
+    let counter = e.get(tag);
+    if (conv) counter = conv(counter);
+    // Hammer Hero: NUM_1 is the +Attack it gives (starts at 1, golden 2); the counter is the
+    // improvements so far.
+    if (base === 'BG37_019') counter = Math.max(0, counter - (cid.endsWith('_G') ? 2 : 1));
+    m.counter = counter;
+  }
+  return m;
 }
 
-export const minionScene = m => ({ card: m.card, atk: m.atk, hp: Math.max(1, m.hp), keywords: m.keywords });
+const stripG = id => (id && id.endsWith('_G') ? id.slice(0, -2) : id);
 
-export const sideScene = s => ({
-  hero: s.hero, hero_power: s.heroPower, health: Math.max(1, s.health), armor: s.armor, tier: Math.max(1, s.tier),
-  trinkets: s.trinkets, spells: s.spells || [], stats: s.stats || {}, rewards: s.rewards || [],
-  board: s.board.map(minionScene),
-});
+// Minions whose TavernGym counter the log keeps in a tag of their own: [tag, shown -> counter].
+// The checks behind each rule are in bg_advisor/bg_advisor/bglog.py.
+const NUM_1 = 'TAG_SCRIPT_DATA_NUM_1';
+const left = goal => [NUM_1, v => Math.max(0, goal - v)];  // missions with "(N left!)"
+const COUNTER_TAGS = {
+  BG34_PreMadeChamp_004: ['TAG_SCRIPT_DATA_NUM_3'],  // Timewarped Jungle King
+  BG32_822: ['TAG_SCRIPT_DATA_NUM_3'],               // Fire-forged Evoker
+  BG35_602: [NUM_1, v => Math.floor(v / 2)],         // Lurking Leviathan
+  BG36_763: left(35), BG37_037: left(8), BG37_516: left(15), BG37_863: left(20), BG37_886: left(8),
+  BG37_008: left(5), BG37_042: left(18), BG37_180: left(5), BG37_324: left(60),
+  BG37_019: [NUM_1],                                 // Hammer Hero (see minionOf)
+  BG35_814: ['TAG_SCRIPT_DATA_NUM_2'],               // Scarlet Survivor
+};
+
+// A Dark Gift on a minion is an enchantment "<the gift's CardID>e<n>" with IS_NIGHTMARE_BONUS.
+const GIFT_ENCH = /^(BG\d+_MidGameEffect_\w*?)e\d*$/;
+function giftOf(e) {
+  if (!e.get('IS_NIGHTMARE_BONUS')) return '';
+  const found = GIFT_ENCH.exec(e.cardId || '');
+  if (!found) return '';
+  try {
+    return resolve(found[1]).kind === 'dark_gift' ? found[1] : '';
+  } catch {
+    return '';
+  }
+}
+
+// Cards whose own trigger blocks act in combat (not players, the game, or enchantments).
+const CARD_TYPES = new Set(['MINION', 'SPELL', 'HERO_POWER', 'BATTLEGROUND_TRINKET', 'BATTLEGROUND_SPELL',
+  'BATTLEGROUND_QUEST_REWARD']);
+// Hero Powers that take a minion to fire it in the next combat (TAG_SCRIPT_DATA_ENT_1).
+const LOADING_POWERS = new Set(['BG22_HERO_000p_Alt']);
+// Enchantment -> the card whose Deathrattle the minion gained.
+const GAINED_DR = { BG37_900e: 'BG37_900' };
+// Hero Powers that, once used, act at the next Start of Combat.
+const ARMED_POWERS = new Set(['TB_BaconShop_HP_103']);
+// The player's Deity: a "Secret Deity [DNT]" in the Secret zone.
+const SECRET_DEITY = 'BG_OldGod';
+// An eliminated player's warband fights as a ghost with this hero.
+const GHOST_HERO = 'TB_BaconShop_HERO_KelThuzad';
+
+function deityOf(e) {
+  const id = idOfDbf(e.get('TAG_SCRIPT_DATA_NUM_6') || e.get('BACON_EVOLUTION_CARD_ID'));
+  if (!id) return null;
+  const atk = e.get('TAG_SCRIPT_DATA_NUM_2') || e.get('BACON_EVOLUTION_CARD_OVERWRITE_ATK');
+  const hp = e.get('TAG_SCRIPT_DATA_NUM_3') || e.get('BACON_EVOLUTION_CARD_OVERWRITE_HEALTH');
+  return atk && hp ? { card: id, atk, hp } : { card: id };
+}
+
+export const minionScene = m => {
+  const sc = { card: m.card, atk: m.atk, hp: Math.max(1, m.hp), keywords: m.keywords };
+  if (m.attached?.length) sc.attached = m.attached;
+  if (m.counter != null) sc.counter = m.counter;
+  if (m.gained?.length) sc.gained = m.gained;
+  if (m.gifts?.length) sc.gifts = m.gifts;
+  return sc;
+};
+
+export const sideScene = s => {
+  const sc = {
+    hero: s.hero, hero_power: s.heroPower, health: Math.max(1, s.health), armor: s.armor, tier: Math.max(1, s.tier),
+    trinkets: s.trinkets, spells: s.spells || [], stats: s.stats || {}, rewards: s.rewards || [],
+    board: s.board.map(minionScene),
+  };
+  if (s.deity) sc.deity = s.deity;
+  if (s.loaded?.length) {
+    sc.loaded = s.loaded.map(minionScene);
+    if (s.loadedPower && s.loadedPower !== s.heroPower) sc.loaded_power = s.loadedPower;
+  }
+  if (s.powerArmed) sc.power_armed = s.powerArmed;
+  if (s.held?.length) sc.held = s.held;
+  return sc;
+};
 
 export const combatScene = c => {
   const sc = { turn: c.round, me: sideScene(c.me), opponent: sideScene(c.opp) };
   if (c.lobby && c.lobby.length) sc.lobby = c.lobby;
+  if (c.alive) sc.alive = c.alive;
+  if (c.opp.hero === GHOST_HERO) sc.ghost = true;
   return sc;
 };
 
@@ -44,12 +126,15 @@ const STAT_TAGS = [
   ['2827', 'gem_hp'], ['BACON_BLOODGEMBUFFHEALTHVALUE', 'gem_hp'],
   ['2878', 'elementals_played'], ['BACON_ELEMENTAL_PLAY_COUNTER', 'elementals_played'],
   ['NUM_SPELLS_PLAYED_THIS_GAME', 'spells_cast'],
+  ['TAVERN_SPELL_ATTACK_INCREASE', 'spell_atk'], ['TAVERN_SPELL_HEALTH_INCREASE', 'spell_hp'],  // totals
   ['3874', 'beetle_atk'], ['3924', 'beetle_hp'],                            // Beetles' extra stats this game
   ['4468', 'volumizer_atk'], ['4469', 'volumizer_hp'],                      // Volumizers' extra stats this game
 ];
-// "This game" numbers kept in an enchantment on the player (TAG_SCRIPT_DATA_NUM_1), not a tag.
+// "This game" numbers kept in an enchantment on the player (TAG_SCRIPT_DATA_NUM_1..n), not a tag.
 const ENCHANT_STATS = {
-  BG25_011pe: 'undead_atk',  // Undead Bonus Attack Player Enchant: Deathswarmer +1, Plaguerunner +2...
+  BG25_011pe: ['undead_atk'],  // Undead Bonus Attack Player Enchant: Deathswarmer +1, Plaguerunner +2...
+  BG_TTN_401pe: ['automatons_summoned'],
+  BG34_Giant_362pe: ['beast_atk', 'beast_hp'],  // Goldrinn's Blessing
 };
 const LOBBY_SIZE = 5;
 
@@ -90,6 +175,9 @@ class Reader {
     // Some clients (255790) place the opponent's hero and warband only after MAIN_START: until
     // the first attack, an incomplete snapshot is taken again after each top-level block.
     this.snapOpen = false;
+    this.snapDepth = 0;  // blocks still open at MAIN_START
+    // My board's entities before the last play: a minion gone by the next play ends the run.
+    this.boardBefore = new Set();
     log.onTag((l, e, tag, old, nw) => this._tag(l, e, tag, old, nw));
     log.onBlock((l, b, start) => this._block(l, b, start));
     log.onChoice((l, c) => this._choice(l, c));
@@ -133,6 +221,34 @@ class Reader {
     return best || hero;
   }
 
+  /** Players still in the game: leaderboard heroes with life left (one per player). */
+  alive() {
+    const heroes = new Map();
+    for (const e of this.log.entities.values()) {
+      const pid = e.get('PLAYER_ID');
+      if (e.cardtype === 'HERO' && pid && e.get('PLAYER_LEADERBOARD_PLACE')
+          && (e.zone === 'SETASIDE' || e.zone === 'PLAY' || e.zone === 'GRAVEYARD')
+          && (!heroes.has(pid) || e.id < heroes.get(pid))) heroes.set(pid, e.id);
+    }
+    return [...heroes.values()].filter(id => this.life(id) > 0).length;
+  }
+
+  /** What stays on a minion as an enchantment: Magnetized minions, Dark Gifts, gained Deathrattles. */
+  attachMagnets(board) {
+    const hosts = new Map(board.map(m => [m.entity, m]));
+    const add = (m, key, v) => (m[key] ||= []).push(v);
+    for (const e of this.log.entities.values()) {
+      const m = hosts.get(e.get('ATTACHED'));
+      if (!m || e.zone !== 'PLAY') continue;
+      const gift = giftOf(e);
+      if (gift) { add(m, 'gifts', gift); continue; }
+      if (GAINED_DR[e.cardId]) { add(m, 'gained', GAINED_DR[e.cardId]); continue; }
+      if (!e.cardId || !e.cardId.endsWith('e')) continue;
+      const magnet = magnetOf(e.cardId.slice(0, -1));
+      if (magnet) add(m, 'attached', magnet);
+    }
+  }
+
   side(player, name) {
     const ctl = player.controller;
     const hero = this.log.entity(player.get('HERO_ENTITY'));
@@ -141,10 +257,15 @@ class Reader {
     const trinkets = inPlay.filter(e => e.cardtype === 'BATTLEGROUND_TRINKET'
       && !e.cardId.startsWith('BG30_Trinket_')).map(e => e.cardId);  // unpicked placeholders
     const board = this.log.inZone(ctl, 'PLAY', 'MINION').map(minionOf);
+    this.attachMagnets(board);
     const tier = player.get('PLAYER_TECH_LEVEL') || hero.get('PLAYER_TECH_LEVEL');
     // Spells cast during recruit that act at the start of combat wait in the Secret zone.
-    const spells = this.log.inZone(ctl, 'SECRET')
-      .filter(e => e.cardId && (e.cardtype === 'BATTLEGROUND_SPELL' || e.cardtype === 'SPELL')).map(e => baseId(e.cardId));
+    const secrets = this.log.inZone(ctl, 'SECRET');
+    const spells = secrets
+      .filter(e => e.cardId && (e.cardtype === 'BATTLEGROUND_SPELL' || e.cardtype === 'SPELL')
+        && baseId(e.cardId) !== SECRET_DEITY).map(e => baseId(e.cardId));
+    const secretDeity = secrets.find(e => baseId(e.cardId) === SECRET_DEITY);
+    const deity = secretDeity ? deityOf(secretDeity) : null;
     const rewards = inPlay.filter(e => e.cardtype === 'BATTLEGROUND_QUEST_REWARD' && e.cardId).map(e => baseId(e.cardId));
     const stats = {};
     for (const [tag, k] of STAT_TAGS) {
@@ -152,21 +273,38 @@ class Reader {
       if (v) stats[k] = v;
     }
     for (const e of inPlay) {
-      const k = ENCHANT_STATS[e.cardId];
-      if (k && e.get('ATTACHED') === player.id) {
-        const v = e.get('TAG_SCRIPT_DATA_NUM_1');
-        if (v) stats[k] = v;
+      const keys = ENCHANT_STATS[e.cardId];
+      if (keys && e.get('ATTACHED') === player.id) {
+        keys.forEach((k, i) => {
+          const v = e.get(`TAG_SCRIPT_DATA_NUM_${i + 1}`);
+          if (v) stats[k] = v;
+        });
       }
     }
+    const loading = inPlay.filter(e => e.cardtype === 'HERO_POWER' && LOADING_POWERS.has(baseId(e.cardId))
+      && e.get('TAG_SCRIPT_DATA_ENT_1'));
+    const loaded = loading.map(e => minionOf(this.log.entity(e.get('TAG_SCRIPT_DATA_ENT_1'))));
+    const loadedPower = loading.length ? baseId(loading[0].cardId) : '';
+    const armed = inPlay.find(e => e.cardtype === 'HERO_POWER' && ARMED_POWERS.has(baseId(e.cardId))
+      && e.get('BACON_HERO_POWER_ACTIVATED'));
+    const powerArmed = armed ? baseId(armed.cardId) : '';
+    // The hand matters to some combats (the opponent's is shown in combat too).
+    const held = this.log.inZone(ctl, 'HAND').filter(e => e.cardId && PLAYABLE.has(e.cardtype)).map(e => {
+      if (e.cardtype !== 'MINION') return { card: baseId(e.cardId) };
+      const m = minionOf(e);
+      return { card: m.card, atk: m.atk, hp: Math.max(1, m.hp) };
+    });
     return { name, hero: baseId(hero.cardId), heroPower: power ? baseId(power.cardId) : '',
              health: hero.get('HEALTH') - hero.get('DAMAGE'), armor: hero.get('ARMOR'), tier, trinkets, board,
-             spells, rewards, stats };
+             spells, rewards, stats, deity, loaded, powerArmed, held, loadedPower };
   }
 
   myBoard() {
     const ps = this.players();
     if (!ps) return [];
-    return this.log.inZone(ps[0].controller, 'PLAY', 'MINION').map(minionOf);
+    const board = this.log.inZone(ps[0].controller, 'PLAY', 'MINION').map(minionOf);
+    this.attachMagnets(board);  // decision scenes start from this board
+    return board;
   }
 
   myTier() {
@@ -185,7 +323,10 @@ class Reader {
       // Each round's copy of a minion links back to the previous one.
       if (/^\d+$/.test(nw)) {
         const from = parseInt(nw, 10);
-        if (from && from !== e.id && !this.g.copied.has(e.id)) this.g.copied.set(e.id, from);
+        if (from && from !== e.id) {
+          if (!this.g.copied.has(e.id)) this.g.copied.set(e.id, from);
+          this.revealLoaded(e, from);
+        }
       }
       return;
     }
@@ -209,12 +350,14 @@ class Reader {
       // The dummy player carries the current opponent's name in combat.
       const combat = { round: Math.floor(this.turn / 2), me: this.side(me, this.g.player),
                        opp: this.side(opp, this.oppName(opp)), winner: '', damage: 0 };
+      combat.alive = this.alive();
       this.g.combats.push(combat);
       this.oppHero = this.boardHero(opp.get('HERO_ENTITY'));
       this.pending = [combat, this.heroLife(me), this.life(this.oppHero)];
       this.myHero = me.get('HERO_ENTITY');
       this.myHit = 0;
       this.snapOpen = true;
+      this.snapDepth = log.blocks.length;
     } else if (tag === 'TURN') {
       this.snapOpen = false;
       if (this.pending) this.finishCombat();
@@ -282,6 +425,16 @@ class Reader {
     });
     this.g.standings = this.g.standings.filter(x => x.round !== rnd);
     this.g.standings.push({ round: rnd, players });
+  }
+
+  /** A loaded minion can be hidden when the combat begins: its card shows on the fired copy. */
+  revealLoaded(copy, src) {
+    if (!this.pending || !copy.cardId) return;
+    for (const side of [this.pending[0].me, this.pending[0].opp]) {
+      (side.loaded || []).forEach((m, i) => {
+        if (m.entity === src && !m.card) side.loaded[i] = { ...minionOf(copy), entity: src };
+      });
+    }
   }
 
   finishCombat() {
@@ -353,10 +506,19 @@ class Reader {
     this.pending = [combat, myLife, oppLife];
   }
 
+  cardBlock(b) {
+    if ((b.type !== 'TRIGGER' && b.type !== 'POWER') || b.entity === null) return false;
+    return CARD_TYPES.has(this.log.entity(b.entity).cardtype);
+  }
+
   _block(log, b, start) {
     if (this.turn % 2 === 0 && this.snapOpen && this.pending) {
       if (start && b.type === 'ATTACK') this.snapOpen = false;  // the fight has begun
-      else if (!start && !log.blocks.length) this.completeSnapshot();
+      else if (start && log.blocks.length <= this.snapDepth + 1 && this.cardBlock(b)) {
+        // A card's own trigger changes the boards: a retake after it would hold what it summoned.
+        this.completeSnapshot();
+        this.snapOpen = false;
+      } else if (!start && log.blocks.length <= this.snapDepth) this.completeSnapshot();
       return;
     }
     if (this.turn % 2 === 0 || log.blocks.length > (start ? 1 : 0)) return;  // top-level recruit blocks
@@ -380,7 +542,10 @@ class Reader {
         const i = board.findIndex(m => m.entity === b.target);
         target = i >= 0 ? i : null;
       }
-      if (!this.lastWasPlay || e.cardtype === 'HERO_POWER') this.run += 1;
+      const now = new Set(board.map(m => m.entity));
+      const gone = [...this.boardBefore].some(x => !now.has(x));
+      this.boardBefore = now;
+      if (!this.lastWasPlay || e.cardtype === 'HERO_POWER' || gone) this.run += 1;
       this.seq += 1;
       this.openPlay = { round: Math.floor(this.turn / 2) + 1, seq: this.seq, card: baseId(e.cardId), kind: e.cardtype,
                         handStats: [e.get('ATK'), e.get('HEALTH') - e.get('DAMAGE')], boardBefore: board,

@@ -7,7 +7,7 @@ writes web/data/text_en.json and web/data/text_zhTW.json:
 for every card in web/data/names_en.json. Fields that a card does not have are left out.
 The page loads these files only when a card is first hovered or tapped.
 
-Server-side hotfixes (37.0.3) do not reach HearthstoneJSON's client data: HOTFIX then patches
+Server-side hotfixes do not reach HearthstoneJSON's client data: HOTFIX then patches
 the downloaded text to match the simulator. `--hotfix-only` applies HOTFIX to the existing
 files without downloading.
 
@@ -25,18 +25,9 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 URL = "https://api.hearthstonejson.com/v1/latest/{}/cards.json"
 LOCALES = {"enUS": "text_en.json", "zhTW": "text_zhTW.json"}
 
-# 37.0.3 server hotfix (2026-11-17): {card id: {"t": tier, locale: [(old, new) in "x"]}}. A
-# replacement whose new text is already there (HearthstoneJSON caught up) is skipped.
-_FELBOAR = {"enUS": [("cast 3 spells", "cast 4 spells"), ("(3 left!)", "(4 left!)")],
-            "zhTW": [("施放3個法術", "施放4個法術"), ("還剩3個", "還剩4個")]}
-HOTFIX = {
-    "BG36_206": {"t": 5},  # Snarky Shark: Tier 4 -> 5
-    "BG36_206_G": {"t": 5},
-    "BG28_633": _FELBOAR,  # Felboar: after 4 spells (was 3)
-    "BG28_633_G": _FELBOAR,
-    "BG23_017": {"enUS": [("+2/+1", "+1/+1")], "zhTW": [("+2/+1", "+1/+1")]},  # Sanguine Champion
-    "BG23_017_G": {"enUS": [("+4/+2", "+2/+2")], "zhTW": [("+4/+2", "+2/+2")]},
-}
+# Server hotfixes newer than the client data: {card id: {"t": tier, locale: [(old, new) in "x"]}}.
+# A replacement whose new text is already there (HearthstoneJSON caught up) is skipped.
+HOTFIX: dict = {}
 
 
 def apply_hotfix(out: dict, locale: str) -> None:
@@ -94,7 +85,10 @@ def main() -> int:
                 continue
             e = {}
             if c.get("text"):
-                e["x"] = c["text"]
+                # "_" is a layout space; "@/@" is a live stat line that starts at scriptDataNum1.
+                x = c["text"].replace("_", " ")
+                n = c.get("scriptDataNum1")
+                e["x"] = x.replace("@/@", f"{n}/{n}" if n else "X/X")
             if c.get("techLevel"):
                 e["t"] = c["techLevel"]
             races = c.get("races") or ([c["race"]] if c.get("race") else [])

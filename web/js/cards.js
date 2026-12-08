@@ -30,6 +30,23 @@ export function allCards() {
   return byId.values();
 }
 
+let byDbf = null;
+
+/** The CardID of a card's database id (a tag value such as TAG_SCRIPT_DATA_NUM_6). */
+export function idOfDbf(dbf) {
+  if (!byDbf || byDbf.from !== byId) {
+    byDbf = new Map([...byId.values()].filter(c => c.dbf).map(c => [c.dbf, c.id]));
+    byDbf.from = byId;
+  }
+  return byDbf.get(dbf) || null;
+}
+
+/** The card if it is a Magnetic minion (an enchantment's CardID without its "e"). */
+export function magnetOf(id) {
+  const c = byId.get(id);
+  return c && c.kind === 'minion' && c.magnetic ? id : null;
+}
+
 export function hasCard(id) {
   return byId.has(id);
 }

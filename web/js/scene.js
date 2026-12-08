@@ -4,7 +4,7 @@
 // included; TavernGym adds board auras itself, so after setup the stored stats are corrected
 // until TavernGym shows the same numbers (otherwise an aura would count twice).
 
-import { nameOf, resolve } from './cards.js';
+import { card, nameOf, resolve } from './cards.js';
 import { parseState, dumpState } from './simcore.js';
 
 export const ME = 0, OPP = 1;
@@ -13,7 +13,34 @@ const NEUTRAL_HERO = 'TB_BaconShop_HERO_16';
 const KEYWORDS = new Set(['TAUNT', 'DIVINE_SHIELD', 'WINDFURY', 'REBORN', 'VENOMOUS', 'POISONOUS',
   'STEALTH', 'MAGNETIC', 'MEGA_WINDFURY', 'CLEAVE', 'IMMUNE', 'IMMUNE_ATTACKING']);
 
-export class SceneError extends Error {}
+export class SceneError extends Error {
+  // `code` 'unimplemented' / 'reworked' (with `card`): the simulator knows the card but not its
+  // effect yet, or only its effect from before a rework.
+  constructor(msg, code = null, cardId = null) {
+    super(msg);
+    this.code = code;
+    this.card = cardId;
+  }
+}
+
+// New patch content whose effect TavernGym does not run yet would play as a blank card, and a
+// reworked card as its old self, quietly skewing the result: refuse the scene instead.
+// Keyword-only cards count as implemented.
+function notCurrent(id) {
+  const c = card(id);
+  if (c?.implemented === false) return 'unimplemented';
+  if (c?.reworked) return 'reworked';
+  return null;
+}
+
+// Cards whose effect only works in the recruit phase: on a board they fight as the plain minion.
+const COMBAT_INERT = new Set(['BG37_Giant_910']);  // Timewarped Holmes
+
+function requireImplemented(id, board = false) {
+  if (board && COMBAT_INERT.has(id.replace(/_G$/, ''))) return;
+  const why = notCurrent(id);
+  if (why) throw new SceneError(`TavernGym has no current effect for ${id}`, why, id);
+}
 
 const A_PLAY = 46, N_POS = 8;
 
@@ -54,13 +81,18 @@ function cardId(cardRef, kind = null) {
   }
 }
 
-function setupPlayer(g, p, side, notes) {
+function setupPlayer(g, p, side, notes, neutralHeroes = false) {
   const hero = side.hero;
   let heroSet = false;
   if (hero) {
     try {
-      debug(g, { cmd: 'set_hero', p, hero: resolve(hero, 'hero').id });
-      heroSet = true;
+      const h = resolve(hero, 'hero');
+      if (h.hero_power_id && notCurrent(h.hero_power_id)) {
+        notes.push({ code: 'unimplemented_hero', card: hero });
+      } else {
+        debug(g, { cmd: 'set_hero', p, hero: h.id });
+        heroSet = true;
+      }
     } catch {
       notes.push({ code: 'unknown_hero', card: hero });
     }
@@ -82,6 +114,16 @@ function setupPlayer(g, p, side, notes) {
   const fields = {};
   for (const k of ['tier', 'health', 'armor']) if (k in side) fields[k] = Math.trunc(side[k]);
   if (Object.keys(fields).length) debug(g, { cmd: 'set_player', p, ...fields });
+
+  if (side.deity) {
+    try {
+      const d = resolve(side.deity.card);
+      debug(g, { cmd: 'set_deity', p, card: d.id, golden: !!d.normal_id,
+                 atk: Math.trunc(side.deity.atk ?? d.atk), hp: Math.trunc(side.deity.hp ?? d.hp) });
+    } catch {
+      notes.push({ code: 'unknown_deity', card: side.deity.card });
+    }
+  }
 
   for (const t of side.trinkets || []) {
     try {
@@ -109,6 +151,7 @@ function setupPlayer(g, p, side, notes) {
   if (board.length > 7) throw new SceneError('a warband holds at most 7 minions');
   board.forEach((m, i) => {
     const cid = cardId(m.card, 'minion');
+    requireImplemented(cid, true);
     debug(g, { cmd: 'add_minion', p, zone: 'board', card: cid, golden: !!m.golden,
                atk: m.atk ?? null, hp: m.hp ?? null });
     if ('keywords' in m) {
@@ -116,14 +159,101 @@ function setupPlayer(g, p, side, notes) {
       if (bad.length) throw new SceneError(`unknown keywords ${bad}`);
       debug(g, { cmd: 'edit_minion', p, zone: 'board', index: i, keywords: m.keywords });
     }
+    const edit = extra => debug(g, { cmd: 'edit_minion', p, zone: 'board', index: i, ...extra });
+    if ('counter' in m) edit({ counter: Math.trunc(m.counter) });
+    // Magnetized minions and Dark Gifts: their effects (the stats are calibrated below).
+    for (const a of m.attached || []) {
+      let aid;
+      try { aid = cardId(a); } catch { notes.push({ code: 'unknown_attached', card: a }); continue; }
+      requireImplemented(aid);
+      try { edit({ attach: aid }); } catch (e) {
+        if (!(e instanceof SceneError)) throw e;
+        notes.push({ code: 'unknown_attached', card: a });
+      }
+    }
+    for (const a of m.gifts || []) {
+      try {
+        const aid = cardId(a);
+        requireImplemented(aid);
+        edit({ attach: aid });
+      } catch (e) {
+        if (!(e instanceof SceneError)) throw e;
+        notes.push({ code: 'unknown_gift', card: a });
+      }
+    }
+    if (m.gained?.length) {
+      try { edit({ gained: m.gained.map(x => cardId(x)) }); } catch (e) {
+        if (!(e instanceof SceneError)) throw e;
+        notes.push({ code: 'unknown_gained', card: m.card });
+      }
+    }
   });
 
+  // Minions a Hero Power took to fire in this combat (Lock and Load).
+  for (const m of side.loaded || []) {
+    const lost = { code: 'unknown_loaded', card: m.card };
+    let cid;
+    try { cid = cardId(m.card, 'minion'); } catch { notes.push(lost); continue; }
+    requireImplemented(cid);
+    const power = side.loaded_power || side.hero_power || '';
+    const owe = { cmd: 'owe_minion', p, power, card: cid, golden: !!m.golden, atk: m.atk ?? null, hp: m.hp ?? null };
+    try {
+      debug(g, owe);
+    } catch (e) {
+      if (!(e instanceof SceneError)) throw e;
+      try {
+        if (!side.loaded_power || neutralHeroes) throw e;
+        debug(g, { cmd: 'set_hero_power', p, slot: 1, card: power });
+        debug(g, owe);
+      } catch (e2) {
+        if (!(e2 instanceof SceneError)) throw e2;
+        notes.push(lost);
+      }
+    }
+  }
+
+  // A Hero Power used this turn that acts at the Start of Combat; it can be a second one.
+  let armed = neutralHeroes ? null : side.power_armed;
+  if (armed) {
+    if (typeof armed !== 'string') armed = side.hero_power || (g.view(p).me.hero_power || {}).id || '';
+    try {
+      debug(g, { cmd: 'arm_power', p, power: armed });
+    } catch (e) {
+      if (!(e instanceof SceneError)) throw e;
+      try {
+        debug(g, { cmd: 'set_hero_power', p, slot: 1, card: armed });
+        debug(g, { cmd: 'arm_power', p, power: armed });
+      } catch (e2) {
+        if (!(e2 instanceof SceneError)) throw e2;
+        notes.push({ code: 'unknown_armed', card: armed });
+      }
+    }
+  }
+
   castWaiting(g, p, side.spells || [], notes);
+
+  for (const h of side.held || []) {
+    let c = null;
+    try { c = h.card ? resolve(h.card) : null; } catch { c = null; }
+    if (!c || notCurrent(c.id)) { notes.push({ code: 'held_missing', card: h.card || '' }); continue; }
+    try {
+      if (c.kind === 'minion') {
+        debug(g, { cmd: 'add_minion', p, zone: 'hand', card: c.id, golden: !!h.golden,
+                   atk: h.atk ?? null, hp: h.hp ?? null });
+      } else {
+        debug(g, { cmd: 'add_spell', p, zone: 'hand', card: c.id });
+      }
+    } catch (e) {
+      if (!(e instanceof SceneError)) throw e;
+      notes.push({ code: 'held_failed', card: h.card });
+    }
+  }
 
   for (const h of side.hand || []) {
     let c = null;
     try { c = h.card ? resolve(h.card) : null; } catch { c = null; }
     if (!c) throw new SceneError(`TavernGym does not know card ${h.card}`);
+    requireImplemented(c.id);
     if (c.kind === 'minion') {
       debug(g, { cmd: 'add_minion', p, zone: 'hand', card: c.id, golden: !!h.golden,
                  atk: h.atk ?? null, hp: h.hp ?? null });
@@ -173,10 +303,27 @@ function castWaiting(g, p, spells, notes) {
 /** The players' "this game" numbers from the scene (not settable by a debug command). */
 function setStats(engine, g, scene) {
   const sides = [[ME, scene.me.stats || {}], [OPP, scene.opponent.stats || {}]];
-  if (!sides.some(([, st]) => Object.keys(st).length)) return g;
-  const state = parseState(g.stateJson());
+  const alive = Math.trunc(scene.alive || 0);
+  if (!sides.some(([, st]) => Object.keys(st).length) && !alive && !scene.ghost) return g;
+  // The logged "Tavern spells give an extra" numbers are totals that include the board's
+  // bonuses, which TavernGym adds itself: only the rest is stored.
+  const auras = new Map();
   for (const [p, st] of sides) {
+    if ('spell_atk' in st || 'spell_hp' in st) auras.set(p, debug(g, { cmd: 'spell_extra', p }));
+  }
+  const state = parseState(g.stateJson());
+  state.turn_alive = alive;  // the hero damage cap is off once four or fewer are left
+  if (scene.ghost) state.ghost_player = OPP;  // beating a ghost deals no damage
+  for (let [p, st] of sides) {
     const stats = state.players[p].stats;
+    if (auras.has(p)) {
+      const extra = auras.get(p);
+      st = { ...st };
+      for (const [k, total] of [['spell_atk', extra.atk], ['spell_hp', extra.hp]]) {
+        const fromBoard = total - Number(stats[k] || 0);
+        if (k in st) st[k] = Math.max(0, st[k] - fromBoard);
+      }
+    }
     for (const k of Object.keys(st).sort()) if (k in stats) stats[k] = Math.trunc(st[k]);
   }
   const g2 = engine.fromJson(dumpState(state));
@@ -224,6 +371,8 @@ export function build(engine, scene, notes = [], seed = 1) {
     setupPlayer(g, ME, scene.me, notes);
     setupPlayer(g, OPP, scene.opponent, notes);
     g = setStats(engine, g, scene);
+    // The scene's numbers already hold the "this game" bonuses: record them as applied.
+    for (const p of [ME, OPP]) debug(g, { cmd: 'adopt_bonuses', p });
     debug(g, { cmd: 'set_player', p: ME, gold: 99 });  // recruit decisions should never lack Gold
     calibrate(g, ME, scene.me.board || []);
     calibrate(g, OPP, scene.opponent.board || []);
