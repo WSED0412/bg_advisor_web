@@ -278,6 +278,14 @@ const STR = {
     'note.unknown_secret': '模擬器不認得奧祕「{card}」，沒有放進模擬',
     'note.unknown_spell': '模擬器不認得「{card}」，這場戰鬥沒有它的效果',
     'note.cannot_cast': '模擬器裡無法施放「{card}」，這場戰鬥沒有它的效果',
+    'note.unknown_deity': '模擬器不認得神祇「{card}」，沒有放進模擬',
+    'note.unknown_attached': '模擬器不認得吸附的「{card}」，沒有放進模擬',
+    'note.unknown_gift': '模擬器沒辦法放進黑暗之賜「{card}」，沒有模擬',
+    'note.unknown_gained': '模擬器沒辦法加上「{card}」得到的亡語，這些亡語沒有模擬',
+    'note.unknown_loaded': '模擬器沒辦法放進上膛的「{card}」，這一發沒有模擬',
+    'note.unknown_armed': '模擬器沒辦法啟動「{card}」，這次技能沒有模擬',
+    'note.held_missing': '手牌的「{card}」模擬器沒有，沒有放進手牌',
+    'note.held_failed': '手牌的「{card}」沒辦法放進模擬',
 
     'grade.win': '{score} / 100（{verdict}，比最佳少 {gap} 個百分點）',
     'grade.damage': '{score} / 100（{verdict}；怎麼做都很難贏，比最佳多受 {gap} 點傷害）',
@@ -286,7 +294,7 @@ const STR = {
     'help.privacy.summary': '連線程式會讀寫哪些檔案？誰能存取？',
     'help.privacy.body': '<ul><li><b>讀取</b>：爐石 <code>Logs</code> 資料夾裡的 <code>Power.log</code>（網頁只讀得到這些檔案）；Windows 上另外讀登錄檔裡爐石和瀏覽器的安裝位置（對局結束後用網頁上次所在的瀏覽器打開報告，找不到時用預設瀏覽器）。</li><li><b>寫入</b>：<code>文件/BG Advisor/logs</code>（只備份有英雄戰場對局的紀錄檔）、<code>文件/BG Advisor/reports</code>（報告；刪除的移到 <code>reports/deleted</code>）、爐石的 <code>log.config</code>（開啟 [Power] 紀錄，原檔備份為 <code>log.config.bak</code>），以及設定資料夾（Windows：<code>%AppData%\\BG Advisor</code>；macOS：<code>~/Library/Application Support/BG Advisor</code>）裡的 <code>token.txt</code>（連線密碼）、<code>browser.txt</code>（上次用的瀏覽器）、<code>bridge.log</code>（執行紀錄）。</li><li><b>網路</b>：連線程式只在本機 127.0.0.1 提供資料，只連到本機自己（檢查是否已在執行），不會連到任何網站；網頁只從 GitHub Pages（<code>wsed0412.github.io</code>）下載檔案：這個網站本身的，加上作者各個網頁共用的選單 <code>/nav.js</code>；沒有分析追蹤、廣告或其他來源的程式。紀錄檔和報告都不會上傳。</li><li><b>報告內容</b>：你的 BattleTag、紀錄檔裡的對手名稱、英雄、陣容和分數。匯出時可以選擇把你的 BattleTag 換成 Player；對手名稱不會被換掉。</li><li><b>存取限制</b>：連線程式只回應這個網站和本機網頁，其他網站一律拒絕；而且讀紀錄檔和備份都要帶連線密碼。密碼只放在連線程式打開網頁的網址裡（網頁收下後會從網址拿掉），所以其他網站和你電腦上的其他網頁都讀不到；只有同樣放在 <code>wsed0412.github.io</code> 底下的頁面（同一位作者的其他專案）和這個網頁共用瀏覽器的儲存空間。想換密碼：用 <code>--reset-token</code> 執行一次，再重新啟動。</li></ul><p class="small mute">詳細說明見 <a href="https://github.com/WSED0412/bg_advisor_web#隱私與安全">README</a>。</p>',
     'help.about.summary': '這是什麼？資料會上傳嗎？',
-    'help.about.body': '<p>這個網頁讀取爐石的 <code>Power.log</code>，重建每回合的戰鬥，用 <a href="https://github.com/MCG-NJU/AutoTavern">TavernGym</a> 模擬器把你的站位、指向性目標、磁力和出牌順序，和其他所有選擇比較勝率後打分數。</p><p>所有分析都在你的電腦上（瀏覽器裡）進行，紀錄檔和報告都不會上傳到任何地方；報告存在這個瀏覽器裡，BG Advisor Bridge 也會把紀錄檔和報告備份在你電腦的「文件/BG Advisor」資料夾（清除瀏覽器資料後，重新連線它就會還原）。</p><p class="small mute">模擬器依 37.0.2（256589）版本建置，並套用 37.0.3 熱修；數值和你的客戶端不同的隨從會在報告中標出。Hearthstone 與卡片資料為 Blizzard Entertainment 所有，本網站與 Blizzard 無關。<a href="https://github.com/WSED0412/bg_advisor_web">原始碼</a></p>',
+    'help.about.body': '<p>這個網頁讀取爐石的 <code>Power.log</code>，重建每回合的戰鬥，用 <a href="https://github.com/MCG-NJU/AutoTavern">TavernGym</a> 模擬器把你的站位、指向性目標、磁力和出牌順序，和其他所有選擇比較勝率後打分數。</p><p>所有分析都在你的電腦上（瀏覽器裡）進行，紀錄檔和報告都不會上傳到任何地方；報告存在這個瀏覽器裡，BG Advisor Bridge 也會把紀錄檔和報告備份在你電腦的「文件/BG Advisor」資料夾（清除瀏覽器資料後，重新連線它就會還原）。</p><p class="small mute">模擬器依 37.2（258741）版本建置；數值和你的客戶端不同的隨從會在報告中標出。Hearthstone 與卡片資料為 Blizzard Entertainment 所有，本網站與 Blizzard 無關。<a href="https://github.com/WSED0412/bg_advisor_web">原始碼</a></p>',
   },
 
   en: {
@@ -522,6 +530,14 @@ const STR = {
     'note.unknown_secret': 'The simulator does not know the Secret "{card}"; it was left out',
     'note.unknown_spell': 'The simulator does not know "{card}"; its effect is missing from this combat',
     'note.cannot_cast': '"{card}" could not be cast in the simulator; its effect is missing from this combat',
+    'note.unknown_deity': 'The simulator does not know the Deity "{card}"; it was left out',
+    'note.unknown_attached': 'The simulator does not know the Magnetized "{card}"; it was left out',
+    'note.unknown_gift': 'The Dark Gift "{card}" could not be added; it is not simulated',
+    'note.unknown_gained': 'The Deathrattles "{card}" gained could not be added; they are not simulated',
+    'note.unknown_loaded': 'The loaded "{card}" could not be added; that shot is not simulated',
+    'note.unknown_armed': '"{card}" could not be armed; this Hero Power use is not simulated',
+    'note.held_missing': 'The simulator lacks "{card}" from the hand; it was left out',
+    'note.held_failed': '"{card}" from the hand could not be added',
 
     'grade.win': '{score} / 100 ({verdict}; {gap} win-rate points below the best)',
     'grade.damage': '{score} / 100 ({verdict}; every option likely loses, {gap} more damage than the best)',
@@ -529,6 +545,6 @@ const STR = {
     'help.privacy.summary': 'What does the Bridge read and write? Who can reach it?',
     'help.privacy.body': '<ul><li><b>Reads</b>: <code>Power.log</code> in Hearthstone\'s <code>Logs</code> folder (the page can read only these files); on Windows also the install paths of Hearthstone and browsers in the registry (reports open in the browser the page last ran in, else the default browser).</li><li><b>Writes</b>: <code>Documents/BG Advisor/logs</code> (only logs with a Battlegrounds game), <code>Documents/BG Advisor/reports</code> (reports; deleted ones move to <code>reports/deleted</code>), Hearthstone\'s <code>log.config</code> (turns on the [Power] log; the old file is kept as <code>log.config.bak</code>), and in its settings folder (Windows: <code>%AppData%\\BG Advisor</code>; macOS: <code>~/Library/Application Support/BG Advisor</code>) <code>token.txt</code> (the key), <code>browser.txt</code> (the browser the page last ran in) and <code>bridge.log</code>.</li><li><b>Network</b>: the Bridge serves data on 127.0.0.1 only and connects only to itself on this computer (to see whether it already runs), never to a web site; the page downloads files only from GitHub Pages (<code>wsed0412.github.io</code>): its own, plus <code>/nav.js</code>, the menu shared by the author\'s pages; there is no analytics, advertising or code from anywhere else. Logs and reports are never uploaded.</li><li><b>Reports</b> hold your BattleTag, opponents\' names from the log, heroes, boards and scores. When exporting you can replace your BattleTag with Player; opponents\' names are kept.</li><li><b>Access</b>: the Bridge answers only this site and local pages, other sites are refused, and reading logs or the backup needs the Bridge\'s key. The key is only in the address the Bridge opens (the page removes it from there), so other sites and other pages on your computer cannot read anything; only pages that are also under <code>wsed0412.github.io</code> (the same author\'s other projects) share this page\'s browser storage. To make a new key, run it once with <code>--reset-token</code>, then start it again.</li></ul><p class="small mute">Details: <a href="https://github.com/WSED0412/bg_advisor_web#privacy-and-security-english">README</a>.</p>',
     'help.about.summary': 'What is this? Is anything uploaded?',
-    'help.about.body': '<p>This page reads Hearthstone\'s <code>Power.log</code>, rebuilds each combat and uses the <a href="https://github.com/MCG-NJU/AutoTavern">TavernGym</a> simulator to score your positioning, friendly targets, Magnetic placement and play order against every alternative.</p><p>Everything runs on your computer, inside the browser. Logs and reports are never uploaded; reports are stored in this browser, and BG Advisor Bridge backs up logs and reports in the "Documents/BG Advisor" folder on your computer (after clearing the browser\'s data, reconnecting it restores them).</p><p class="small mute">The simulator is built for patch 37.0.2 (256589) with the 37.0.3 hotfix; minions whose stats differ in your client are flagged in the report. Hearthstone and its card data belong to Blizzard Entertainment; this site is not affiliated with Blizzard. <a href="https://github.com/WSED0412/bg_advisor_web">Source code</a></p>',
+    'help.about.body': '<p>This page reads Hearthstone\'s <code>Power.log</code>, rebuilds each combat and uses the <a href="https://github.com/MCG-NJU/AutoTavern">TavernGym</a> simulator to score your positioning, friendly targets, Magnetic placement and play order against every alternative.</p><p>Everything runs on your computer, inside the browser. Logs and reports are never uploaded; reports are stored in this browser, and BG Advisor Bridge backs up logs and reports in the "Documents/BG Advisor" folder on your computer (after clearing the browser\'s data, reconnecting it restores them).</p><p class="small mute">The simulator is built for patch 37.2 (258741); minions whose stats differ in your client are flagged in the report. Hearthstone and its card data belong to Blizzard Entertainment; this site is not affiliated with Blizzard. <a href="https://github.com/WSED0412/bg_advisor_web">Source code</a></p>',
   },
 };

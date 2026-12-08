@@ -12,7 +12,7 @@ crate-type = ["cdylib"]
 [dependencies]
 # TavernGym (Battlegrounds 37.2 card data; most new effects not scripted yet): the bg-37.2
 # branch of WSED0412/AutoTavern, a fork of MCG-NJU/AutoTavern, until upstream has 37.2.
-taverngym = { git = "https://github.com/WSED0412/AutoTavern", rev = "e504c14c78fd74787876c57e495bcb64d0bbb922" }
+taverngym = { git = "https://github.com/WSED0412/AutoTavern", rev = "26266e96c0daa57d29a1f55a8deaa22b63e95f8f" }
 serde_json = "1.0.151"
 
 [profile.release]
