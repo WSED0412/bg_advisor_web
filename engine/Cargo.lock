@@ -89,7 +89,7 @@ dependencies = [
 [[package]]
 name = "taverngym"
 version = "1.2.0"
-source = "git+https://github.com/WSED0412/AutoTavern?rev=26266e96c0daa57d29a1f55a8deaa22b63e95f8f#26266e96c0daa57d29a1f55a8deaa22b63e95f8f"
+source = "git+https://github.com/WSED0412/AutoTavern?rev=5e32c105223bdb70ef9e425986fb688fa393b433#5e32c105223bdb70ef9e425986fb688fa393b433"
 dependencies = [
  "serde",
  "serde_json",

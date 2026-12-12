@@ -45,9 +45,9 @@ const left = goal => [NUM_1, v => Math.max(0, goal - v)];  // missions with "(N 
 const COUNTER_TAGS = {
   BG34_PreMadeChamp_004: ['TAG_SCRIPT_DATA_NUM_3'],  // Timewarped Jungle King
   BG32_822: ['TAG_SCRIPT_DATA_NUM_3'],               // Fire-forged Evoker
-  BG35_602: [NUM_1, v => Math.floor(v / 2)],         // Lurking Leviathan
-  BG36_763: left(35), BG37_037: left(8), BG37_516: left(15), BG37_863: left(20), BG37_886: left(8),
-  BG37_008: left(5), BG37_042: left(18), BG37_180: left(5), BG37_324: left(60),
+  BG35_602: [NUM_1, v => Math.floor(v / 3)],         // Lurking Leviathan
+  BG36_763: left(30), BG37_037: left(8), BG37_516: left(15), BG37_863: left(15), BG37_886: left(8),
+  BG37_008: left(5), BG37_042: left(15), BG37_180: left(5), BG37_324: left(40),
   BG37_019: [NUM_1],                                 // Hammer Hero (see minionOf)
   BG35_814: ['TAG_SCRIPT_DATA_NUM_2'],               // Scarlet Survivor
 };
