@@ -165,6 +165,9 @@ class Reader {
     this.seen = [];              // [player id, name] pairs met in combat
     this.lastLearned = ['', 0];  // [name, player id] last paired
     this.openPlay = null;
+    // Enchantments whose tags changed while the open play ran (a Magnetic minion's copy attached
+    // to a host that already carries one adds to that enchantment).
+    this.touched = new Set();
     // Hero damage taken in this combat, added up from my hero's DAMAGE and ARMOR changes, so Armor
     // gained during the fight cannot hide a loss.
     this.myHero = 0;
@@ -315,6 +318,7 @@ class Reader {
   }
 
   _tag(log, e, tag, old, nw) {
+    if (this.openPlay && e.cardtype === 'ENCHANTMENT') this.touched.add(e.id);
     if (tag === 'HERO_ENTITY' && log.refByName && /^\d+$/.test(nw) && e.id !== log.localPlayer) {
       this.learnName(log.lastName.get(e.id) || '', parseInt(nw, 10));
       return;
@@ -529,6 +533,7 @@ class Reader {
     const e = log.entity(b.entity);
     if (start) {
       this.openPlay = null;
+      this.touched = new Set();
       if (e.controller !== me.controller) return;
       if (e.cardId === 'TB_BaconShop_DragBuy' && b.target !== null) this.buy(log, ps[1], b.target);
       if (BREAKERS.some(x => e.cardId.startsWith(x)) || (!PLAYABLE.has(e.cardtype) && e.cardtype !== 'HERO_POWER')) {
@@ -561,8 +566,18 @@ class Reader {
         for (const x of log.entities.values()) {
           if (x.cardtype === 'ENCHANTMENT' && x.get('MAGNETIC') && x.get('CREATOR') === p.entity) { ench = x; break; }
         }
-        if (ench) {
-          const tgt = ench.get('ATTACHED');
+        let tgt = ench ? ench.get('ATTACHED') : null;
+        if (tgt === null && e.zone !== 'PLAY' && magnetOf(p.card)) {
+          // No enchantment of its own: a copy of it was on the host already, and the game added
+          // to that one (a 37.2 log: a second Accord-o-Tron on a Lullabot raised the first one's
+          // "BG26_147e"; the played card went to SETASIDE).
+          const hosts = new Set(p.boardBefore.map(m => m.entity));
+          const mine = [...log.entities.values()].filter(x => x.cardId === p.card + 'e' && hosts.has(x.get('ATTACHED')));
+          const touched = mine.filter(x => this.touched.has(x.id));
+          const hit = touched.length ? touched : mine;
+          if (hit.length && new Set(hit.map(x => x.get('ATTACHED'))).size === 1) tgt = hit[0].get('ATTACHED');
+        }
+        if (tgt !== null) {
           const i = p.boardBefore.findIndex(m => m.entity === tgt);
           p.magnetizedTo = i >= 0 ? i : null;
         }
