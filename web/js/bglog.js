@@ -248,7 +248,7 @@ class Reader {
       if (GAINED_DR[e.cardId]) { add(m, 'gained', GAINED_DR[e.cardId]); continue; }
       if (!e.cardId || !e.cardId.endsWith('e')) continue;
       const magnet = magnetOf(e.cardId.slice(0, -1));
-      if (magnet) add(m, 'attached', magnet);
+      if (magnet) for (let k = magnetCopies(e, magnet); k > 0; k--) add(m, 'attached', magnet);
     }
   }
 
@@ -586,6 +586,18 @@ class Reader {
       this.g.plays.push(p);
     }
   }
+}
+
+// Magnetic minions whose enchantment counts the copies on the host in TAG_SCRIPT_DATA_NUM_1: a
+// second copy adds to the first one's enchantment (checked on 37.2 logs, game 3: six Accord-o-Trons
+// and three Enchanted Sentinels on one Titus, the enchantments reached 6 and 3). Other cards use
+// the tag for something else (values such as 18 or 90 on other Magnetic enchantments).
+const STACKING_MAGNETS = new Set(['BG26_147', 'BG35_341']);
+
+function magnetCopies(e, card) {
+  if (!STACKING_MAGNETS.has(card)) return 1;
+  const n = e.get('TAG_SCRIPT_DATA_NUM_1');
+  return n >= 1 && n <= 7 ? n : 1;
 }
 
 const toInt = v => (/^-?\d+$/.test(v) ? parseInt(v, 10) : 0);
