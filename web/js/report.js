@@ -459,7 +459,8 @@ function tempoHtml(s) {
     + `</table></div><p class="note">${esc(t('r.tempoNote'))}</p>`;
 }
 
-export function renderGame(res) {
+/** sample: the page's sample report, which is not stored: nothing to export or delete. */
+export function renderGame(res, { sample = false } = {}) {
   if (!(res.format >= 2)) return renderGameLegacy(res);
   const s = res.summary || {};
   const place = res.place || 0;
@@ -495,6 +496,26 @@ export function renderGame(res) {
     + `<p class="note">${esc(t('r.footer'))}</p>`
     + `<p class="note">${esc(t('r.pickFooter'))}</p>`
     + `<details class="card help scoring"><summary>${esc(t('r.scoring.summary'))}</summary>${t('r.scoring.body')}</details>`
-    + `<p class="small"><a href="#" data-export="${esc(res.key)}" class="mute">${esc(t('r.export'))}</a>　`
-    + `<a href="#" data-delete="${esc(res.key)}" class="mute">${esc(t('r.delete'))}</a></p>`;
+    + (sample ? '' : `<p class="small"><a href="#" data-export="${esc(res.key)}" class="mute">${esc(t('r.export'))}</a>　`
+      + `<a href="#" data-delete="${esc(res.key)}" class="mute">${esc(t('r.delete'))}</a></p>`);
+}
+
+const share = (x, all) => pct(all ? x / all : 0);
+
+/** The card above the list: what cost the most health lately (tr: trends() in trends.js). */
+export function trendsHtml(tr) {
+  if (!tr) return '';
+  const rows = tr.causes.map(c => `<div class="trow"><span>${esc(t(`tr.cause.${c.cause}`))}</span>`
+    + `<span class="tbar"><i class="${c.cause === tr.top ? 'top1' : ''}" style="width:${(100 * c.damage / tr.damage).toFixed(1)}%"></i></span>`
+    + `<b>${share(c.damage, tr.damage)}</b><span class="mute small">${esc(t('tr.fights', { dmg: c.damage, n: c.fights }))}</span></div>`).join('');
+  const top = tr.causes.find(c => c.cause === tr.top);
+  const lead = !tr.damage ? t('tr.none')
+    : top ? t('tr.top', { cause: t(`tr.cause.${top.cause}`), share: share(top.damage, tr.damage) }) : '';
+  const p = tr.positioning;
+  const pos = !p ? '' : t(p.before === null ? 'tr.pos' : 'tr.posVs', { n: p.nowGames, now: p.now, m: p.beforeGames, before: p.before });
+  const luck = tr.luck ? t('tr.luck', { exp: tr.luck.expected.toFixed(1), real: tr.luck.wins.toFixed(1) }) : '';
+  return `<section class="card trends"><h2>${esc(t('tr.title', { n: tr.games }))}</h2>`
+    + (lead ? `<p><b>${esc(lead)}</b></p>` : '') + rows
+    + [pos, luck].filter(Boolean).map(x => `<p class="small">${esc(x)}</p>`).join('')
+    + `<p class="note">${esc(t('tr.note'))}</p></section>`;
 }

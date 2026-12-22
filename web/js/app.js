@@ -5,7 +5,8 @@
 
 import { allGames, deleteGame, deletedKeys, gameKeys, getGame, getKV, markDeleted, saveGame, setKV,
   unmarkDeleted } from './store.js';
-import { esc, heroIcon, heroName, placeCls, renderGame, scoreHtml } from './report.js';
+import { esc, heroIcon, heroName, placeCls, renderGame, scoreHtml, trendsHtml } from './report.js';
+import { trends } from './trends.js';
 import { NEW_KEY_RE, migrateReport } from './gamekey.js';
 import { card, getLang, initLang, loadNames, setLang, t } from './i18n.js';
 import { initCardTip } from './cardtip.js';
@@ -565,6 +566,7 @@ async function importFiles(files) {
 // ---------------------------------------------------------------- rendering
 
 function route() {
+  if (location.hash === '#/sample') return { page: 'sample' };
   const m = /^#\/game\/(.+)$/.exec(location.hash);
   if (!m) return { page: 'list' };
   try {
@@ -572,6 +574,17 @@ function route() {
   } catch {
     return { page: 'game', key: m[1] };  // a broken % escape: no such report, as the page then says
   }
+}
+
+// The sample report (tools/make_sample.mjs): shown from its file, never stored with the player's.
+let sampleReport = null;
+async function loadSample() {
+  if (!sampleReport) {
+    const res = await fetch(new URL('../data/sample_report.json', import.meta.url));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    sampleReport = await res.json();
+  }
+  return sampleReport;
 }
 
 function renderStatus() {
@@ -666,10 +679,13 @@ async function renderList() {
   }).join('') : `<p class="mute">${esc(t('list.empty'))}</p>`;
   const tools = `<div class="actions listbar">`
     + (games.length ? `<button class="ghost" data-act="export-all">${esc(t('btn.exportAll'))}</button>` : '')
+    + (games.length ? `<a class="btn ghost" href="#/sample">${esc(t('btn.sample'))}</a>` : '')
     + `<label class="btn ghost">${esc(t('btn.import'))}<input type="file" accept=".json,application/json" multiple hidden data-act="import"></label>`
     + `<label class="btn ghost" title="${esc(t('btn.openLogDir.title'))}">${esc(t('btn.openLogDir'))}<input type="file" webkitdirectory hidden data-act="open-log"></label>`
     + `<label class="btn ghost" title="${esc(t('btn.openLog.title'))}">${esc(t('btn.openLog'))}<input type="file" accept=".log,.txt,text/plain" multiple hidden data-act="open-log"></label></div>`;
-  return `<section class="card">${setupCard()}</section>${tools}<div class="games">${list}</div>`;
+  const sample = games.length ? '' : `<section class="card samplecta"><span>${esc(t('sample.intro'))}</span>`
+    + `<a class="btn" href="#/sample">${esc(t('btn.sample'))}</a></section>`;
+  return `${sample}<section class="card">${setupCard()}</section>${trendsHtml(trends(games))}${tools}<div class="games">${list}</div>`;
 }
 
 function renderChrome() {
@@ -698,6 +714,16 @@ async function render() {
     document.title = res
       ? t('title.game', { hero: heroName(res), place: res.place ? t('title.place', { place: res.place }) : '' })
       : t('app.title');
+  } else if (r.page === 'sample') {
+    let html;
+    try {
+      html = `<div class="warn">${t('sample.banner')}</div>${renderGame(await loadSample(), { sample: true })}`;
+    } catch {
+      html = `<p class="warn err">${esc(t('sample.error'))}</p><p><a href="#/">${esc(t('r.back'))}</a></p>`;
+    }
+    if (route().page !== 'sample') return;  // left while it was loading
+    main.innerHTML = html;
+    document.title = t('title.sample');
   } else {
     main.innerHTML = await renderList();
     if (!document.title.startsWith('●')) document.title = t('app.title');
@@ -770,7 +796,7 @@ document.addEventListener('change', async (ev) => {
 window.addEventListener('hashchange', async () => {
   await handleBridgeRoute();
   await render();
-  if (route().page === 'game') window.scrollTo(0, 0);
+  if (route().page !== 'list') window.scrollTo(0, 0);
 });
 
 // ---------------------------------------------------------------- start
