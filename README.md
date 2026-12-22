@@ -2,7 +2,7 @@
 
 # Battleground Advisor (web version)
 
-**Live site: <https://wsed0412.github.io/bg_advisor_web/>**
+**Live site: <https://wsed0412.github.io/bg_advisor_web/>** · [sample report](https://wsed0412.github.io/bg_advisor_web/#/sample) (nothing to install)
 
 Reads Hearthstone's `Power.log`, rebuilds every combat with the [TavernGym](https://github.com/MCG-NJU/AutoTavern)
 simulator, and scores your Battlegrounds decisions. A small companion program, BG Advisor Bridge (Windows and macOS), hands the
@@ -17,6 +17,7 @@ page the logs: all analysis runs in your browser, logs are never uploaded, and l
 - **Tavern tier pace**: your and your opponents' tavern tier and health each turn, compared with common level-up timing
 - **Health chart**: after each combat, a line chart of all eight players' health, and where your health ranks among the survivors
 - **Luck** (not scored): how far actual results differ from simulated win rates, and whether each Discover offered better or worse options than average
+- **Trends** (from 5 games on): over your last 20 games, what cost the most health (positioning, leveling pace, a weak warband early, mid or late, luck), and whether your positioning is improving
 
 Score: 91 and above is close to best, 70-90 could be better, below 70 is a clear mistake.
 
@@ -207,6 +208,8 @@ Refreshing, freezing, selling minions, hero choice, trinket choice, discovering 
 | `web/js/powerlog.js`, `bglog.js` | parse Power.log, extract combat boards and plays |
 | `web/js/scene.js`, `simcore.js`, `sim.js` | rebuild the position, parallel simulation (one simulator per Web Worker) |
 | `web/js/scoring.js`, `positioning.js`, `decisions.js`, `luck.js`, `review.js` | scoring, luck |
+| `web/js/losses.js`, `trends.js` | why each combat was lost, trends over the latest 20 games |
+| `web/data/sample_report.json` | the sample report (`#/sample`), made by `node tools/make_sample.mjs <exported report.json>`, all player names replaced |
 | `web/js/app.js`, `report.js`, `store.js`, `share.js` | interface (Bridge connection, backup sync), reports, IndexedDB, import and export |
 | `bridge/` | BG Advisor Bridge (Python, Windows and macOS): local server that hands the page the logs and opens it when a game ends; backs up logs and reports |
 

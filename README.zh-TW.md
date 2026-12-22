@@ -2,7 +2,7 @@
 
 # 英雄戰場復盤 Battleground Advisor（網頁版）
 
-**網址：<https://wsed0412.github.io/bg_advisor_web/>**
+**網址：<https://wsed0412.github.io/bg_advisor_web/>**・[範例報告](https://wsed0412.github.io/bg_advisor_web/#/sample)（不用安裝）
 
 讀取爐石戰記的 `Power.log`，用 [TavernGym](https://github.com/MCG-NJU/AutoTavern) 模擬器重建每回合的戰鬥，
 替英雄戰場的決策打分數。搭配在你電腦上執行的小程式 BG Advisor Bridge（Windows、macOS）使用：所有分析都在你的瀏覽器裡進行，紀錄檔不會上傳，
@@ -17,6 +17,7 @@
 - **升級節奏**：每回合你和對手的旅店星等、血量，和常見升級節奏對照
 - **血量走勢**：每回合戰鬥後全場八位玩家的血量折線圖，以及你的血量在存活玩家中排第幾
 - **運氣**（不計分）：戰鬥模擬勝率和實際結果的落差，以及每次發現給你的選項比平均好還是差
+- **跨場趨勢**（滿 5 場才顯示）：最近 20 場最常讓你扣血的原因（站位、升級節奏、前中後期陣容太弱、運氣），以及站位有沒有進步
 
 分數：91 以上接近最佳、70–90 還可以更好、70 以下明顯失誤。
 
@@ -204,6 +205,8 @@ Bridge 很少需要更新：卡牌資料、評分和介面都在網站上，網�
 | `web/js/powerlog.js`、`bglog.js` | 解析 Power.log、擷取戰鬥陣容與出牌 |
 | `web/js/scene.js`、`simcore.js`、`sim.js` | 重建局面、平行模擬（每個 Web Worker 一份模擬器） |
 | `web/js/scoring.js`、`positioning.js`、`decisions.js`、`luck.js`、`review.js` | 評分、運氣 |
+| `web/js/losses.js`、`trends.js` | 每場戰鬥輸掉的原因、最近 20 場的趨勢 |
+| `web/data/sample_report.json` | 範例報告（`#/sample`），由 `node tools/make_sample.mjs <匯出的報告.json>` 產生，玩家名稱全部換掉 |
 | `web/js/app.js`、`report.js`、`store.js`、`share.js` | 介面（連線 Bridge、同步備份）、報告、IndexedDB、匯入匯出 |
 | `bridge/` | BG Advisor Bridge（Python，Windows 和 macOS）：本機伺服器，把紀錄檔交給網頁、對局結束時打開網頁；備份紀錄檔和報告 |
 
