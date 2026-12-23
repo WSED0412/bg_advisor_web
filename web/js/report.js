@@ -4,6 +4,7 @@
 // Chinese text they were stored with (renderGameLegacy).
 
 import { t, card } from './i18n.js';
+import { issueUrl } from './feedback.js';
 
 const KW_ZH = { TAUNT: '嘲諷', DIVINE_SHIELD: '聖盾', REBORN: '復生', POISONOUS: '劇毒', VENOMOUS: '猛毒',
   STEALTH: '潛行', CLEAVE: '順劈', IMMUNE: '免疫', WINDFURY: '風怒', MEGA_WINDFURY: '超級風怒' };
@@ -152,6 +153,7 @@ function renderGameLegacy(res) {
     + rounds.map(round).join('')
     + `<p class="note">分數：91 以上接近最佳、70–90 還可以更好、70 以下明顯失誤。勝率是和「當回合實際遇到的對手陣容」模擬對戰的結果，`
     + `平手算半場勝；怎麼排都很難贏的回合改用受到的傷害評分。決策是用做決定當下的陣容評估。</p>`
+    + `<p class="small">${problemLink(t('fb.link'), res)}</p>`
     + `<p class="small"><a href="#" data-export="${esc(res.key)}" class="mute">匯出這份報告</a>　`
     + `<a href="#" data-delete="${esc(res.key)}" class="mute">刪除這份報告</a></p>`;
 }
@@ -251,7 +253,10 @@ function skipParams(s) {
   return p;
 }
 
-function round2(r) {
+const problemLink = (label, res, round = null) =>
+  `<a class="mute" href="${esc(issueUrl(res, round))}" target="_blank" rel="noopener" title="${esc(t('fb.hint'))}">${esc(label)}</a>`;
+
+function round2(r, res) {
   if (!('result' in r)) {
     return `<section class="card" id="r${r.round}"><div class="top"><h2>${esc(t('r.round', { round: r.round }))}</h2></div>`
       + `<div class="note">${esc(t('r.noCombat'))}</div></section>`;
@@ -274,7 +279,8 @@ function round2(r) {
     + `<span class="mute">${heroIcon(r.opp_hero)}${esc(t('r.vs', { name, hero: card(r.opp_hero), tier: r.opp_tier ?? '?', dmg }))}</span></div>${ch}${changed}`
     + `<div class="small mute" style="margin-top:8px">${esc(t('r.oppBoard'))}</div>${board2(r.opp_board)}`
     + `<div class="small mute">${esc(t('r.myBoard', { tier: r.my_tier ?? '?', hp: r.my_health ?? '?' }))}</div>${board2(r.my_board)}`
-    + `${positioning2(r)}${decs}${skipped}${notes2(r.notes)}</section>`;
+    + `${positioning2(r)}${decs}${skipped}${notes2(r.notes)}`
+    + `<p class="small">${problemLink(t('fb.linkRound'), res, r.round)}</p></section>`;
 }
 
 /** The hero shown for a report (format 1 stored a Chinese name). */
@@ -492,10 +498,11 @@ export function renderGame(res, { sample = false } = {}) {
     + `<div class="place ${placeCls(place)}">${esc(place ? t('r.place', { place }) : t('r.placeUnknown'))}</div></div>`
     + `<div class="tiles">${tiles}</div><div class="strip">${strip}</div>`
     + `<h3>${esc(t('r.attention'))}</h3><ul>${missHtml}</ul>${lossesHtml(s)}${lifeHtml(res.standings)}${luckHtml(res.luck)}${tempoHtml(s)}${warn}</section>`
-    + rounds.map(round2).join('')
+    + rounds.map(r => round2(r, res)).join('')
     + `<p class="note">${esc(t('r.footer'))}</p>`
     + `<p class="note">${esc(t('r.pickFooter'))}</p>`
     + `<details class="card help scoring"><summary>${esc(t('r.scoring.summary'))}</summary>${t('r.scoring.body')}</details>`
+    + `<p class="small">${problemLink(t('fb.link'), res)} <span class="mute">${esc(t('fb.hint'))}</span></p>`
     + (sample ? '' : `<p class="small"><a href="#" data-export="${esc(res.key)}" class="mute">${esc(t('r.export'))}</a>　`
       + `<a href="#" data-delete="${esc(res.key)}" class="mute">${esc(t('r.delete'))}</a></p>`);
 }

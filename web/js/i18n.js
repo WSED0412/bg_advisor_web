@@ -90,6 +90,18 @@ const STR = {
     'plugin.steps': '<ol><li>到 <a href="{url}" target="_blank" rel="noopener">GitHub Releases</a> 下載：Windows 選 <code>BgAdvisorBridge-windows.exe</code>，Apple 晶片的 Mac 選 <code>BgAdvisorBridge-macos.zip</code>（解壓縮後是 <code>BgAdvisorBridge-macos</code>）。有裝 Python 3.9 以上（或是 Intel Mac）也可以下載 <code>bg_advisor_bridge.py</code>，用 <code>python3 bg_advisor_bridge.py</code> 執行。</li><li>執行它。Windows 若出現「Windows 已保護您的電腦」，按「其他資訊 › 仍要執行」；macOS 會說無法驗證開發者：在終端機對它執行一次 <code>xattr -d com.apple.quarantine BgAdvisorBridge-macos</code> 再執行 <code>./BgAdvisorBridge-macos</code>；或打開一次被擋下後，到 系統設定 › 隱私權與安全性 按「強制打開」。</li><li>它會自動打開這個網頁完成配對；瀏覽器問「允許存取本機網路上的裝置」時按允許。</li><li>它也會在爐石的 <code>log.config</code> 開啟 Power.log 紀錄：第一次執行時爐石若開著，請重開爐石。</li></ol><p class="small mute">打英雄戰場時讓它的視窗開著，每局結束就會自動打開報告。它只在本機 127.0.0.1 提供紀錄檔給這個網站、把紀錄檔和報告備份在「文件/BG Advisor」，不會上傳任何東西。原始碼：<a href="https://github.com/WSED0412/bg_advisor_web/tree/main/bridge" target="_blank" rel="noopener">bridge/</a>。</p>',
 
     // list
+    // report a problem (feedback.js)
+    'fb.link': '回報問題',
+    'fb.linkRound': '這回合的結果怪怪的？回報問題',
+    'fb.hint': '會開啟 GitHub（需要帳號），送出前可以修改；不會附上玩家名稱。',
+    'fb.what': '哪裡怪怪的？（例如：某張卡的效果不對、勝率看起來不合理）',
+    'fb.titleGame': '{hero}：',
+    'fb.titleRound': '{hero} 第 {round} 回合：',
+    'fb.build': '遊戲版本：{build}',
+    'fb.hero': '英雄：{hero}（{id}）',
+    'fb.round': '回合：{round}',
+    'fb.precision': '分析精度：{precision}',
+
     // trends over the latest games, and the sample report
     'tr.title': '最近 {n} 場的趨勢',
     'tr.top': '最常讓你扣血的原因：{cause}，占受到傷害的 {share}',
@@ -365,6 +377,18 @@ const STR = {
     'setup.outdated': 'A new Bridge is available: {version} → {latest}.',
     'plugin.summary': 'How to install BG Advisor Bridge (Windows / macOS)',
     'plugin.steps': '<ol><li>Download it from <a href="{url}" target="_blank" rel="noopener">GitHub Releases</a>: <code>BgAdvisorBridge-windows.exe</code> for Windows, <code>BgAdvisorBridge-macos.zip</code> for Apple-silicon Macs (it unzips to <code>BgAdvisorBridge-macos</code>). With Python 3.9 or newer (or on an Intel Mac) you can instead download <code>bg_advisor_bridge.py</code> and run <code>python3 bg_advisor_bridge.py</code>.</li><li>Run it. On Windows, if "Windows protected your PC" appears, click "More info › Run anyway"; macOS says it cannot verify the developer: in Terminal run <code>xattr -d com.apple.quarantine BgAdvisorBridge-macos</code> once, then <code>./BgAdvisorBridge-macos</code>; or, after it was blocked once, click \"Open Anyway\" in System Settings › Privacy & Security.</li><li>It opens this page and pairs with it; allow "access to devices on the local network" when the browser asks.</li><li>It also turns on Power.log in Hearthstone\'s <code>log.config</code>: if Hearthstone was running the first time, restart it.</li></ol><p class="small mute">Keep its window open while you play: the report of every Battlegrounds game opens when it ends. It only serves the logs to this site on 127.0.0.1 and backs up logs and reports in "Documents/BG Advisor"; it uploads nothing. Source: <a href="https://github.com/WSED0412/bg_advisor_web/tree/main/bridge" target="_blank" rel="noopener">bridge/</a>.</p>',
+
+    // report a problem (feedback.js)
+    'fb.link': 'Report a problem',
+    'fb.linkRound': 'Does this round look wrong? Report a problem',
+    'fb.hint': 'Opens GitHub (account needed); you can edit it before sending. Player names are not included.',
+    'fb.what': 'What looks wrong? (for example: a card\'s effect, or a win rate that makes no sense)',
+    'fb.titleGame': '{hero}: ',
+    'fb.titleRound': '{hero}, round {round}: ',
+    'fb.build': 'Game version: {build}',
+    'fb.hero': 'Hero: {hero} ({id})',
+    'fb.round': 'Round: {round}',
+    'fb.precision': 'Analysis precision: {precision}',
 
     // trends over the latest games, and the sample report
     'tr.title': 'Trends over your last {n} games',

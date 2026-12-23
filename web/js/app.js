@@ -7,6 +7,7 @@ import { allGames, deleteGame, deletedKeys, gameKeys, getGame, getKV, markDelete
   unmarkDeleted } from './store.js';
 import { esc, heroIcon, heroName, placeCls, renderGame, scoreHtml, trendsHtml } from './report.js';
 import { trends } from './trends.js';
+import { issueUrl } from './feedback.js';
 import { NEW_KEY_RE, migrateReport } from './gamekey.js';
 import { card, getLang, initLang, loadNames, setLang, t } from './i18n.js';
 import { initCardTip } from './cardtip.js';
@@ -685,7 +686,9 @@ async function renderList() {
     + `<label class="btn ghost" title="${esc(t('btn.openLog.title'))}">${esc(t('btn.openLog'))}<input type="file" accept=".log,.txt,text/plain" multiple hidden data-act="open-log"></label></div>`;
   const sample = games.length ? '' : `<section class="card samplecta"><span>${esc(t('sample.intro'))}</span>`
     + `<a class="btn" href="#/sample">${esc(t('btn.sample'))}</a></section>`;
-  return `${sample}<section class="card">${setupCard()}</section>${trendsHtml(trends(games))}${tools}<div class="games">${list}</div>`;
+  return `${sample}<section class="card">${setupCard()}</section>${trendsHtml(trends(games))}${tools}<div class="games">${list}</div>`
+    + `<p class="small"><a class="mute" href="${esc(issueUrl())}" target="_blank" rel="noopener">${esc(t('fb.link'))}</a>`
+    + ` <span class="mute">${esc(t('fb.hint'))}</span></p>`;
 }
 
 function renderChrome() {
