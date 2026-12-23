@@ -7,7 +7,7 @@ import { allGames, deleteGame, deletedKeys, gameKeys, getGame, getKV, markDelete
   unmarkDeleted } from './store.js';
 import { esc, heroIcon, heroName, placeCls, renderGame, scoreHtml, trendsHtml } from './report.js';
 import { trends } from './trends.js';
-import { issueUrl } from './feedback.js';
+import { issueUrl, openFeedback } from './feedback.js';
 import { NEW_KEY_RE, migrateReport } from './gamekey.js';
 import { card, getLang, initLang, loadNames, setLang, t } from './i18n.js';
 import { initCardTip } from './cardtip.js';
@@ -422,6 +422,18 @@ async function fetchLog(f) {
   return { file: new File([blob], 'Power.log', { lastModified: Date.parse(f.modified) || Date.now() }), source: f.source };
 }
 
+/** The log files a report was made from ([{text, source}]), from the Bridge's Logs or backup. */
+async function logFilesOf(res) {
+  const list = await (await bridgeFetch('/logs?all=1')).json();
+  const out = [];
+  for (const source of String(res.source || '').split(' + ')) {
+    const f = list.find(x => x.source === source);
+    if (!f) throw new Error(t('fb.log.missing'));
+    out.push({ text: await (await fetchLog(f)).file.text(), source });
+  }
+  return out;
+}
+
 async function bridgeReview(limit) {
   const list = await (await bridgeFetch('/logs')).json();
   const files = [];
@@ -737,7 +749,7 @@ async function render() {
 // ---------------------------------------------------------------- events
 
 document.addEventListener('click', async (ev) => {
-  const a = ev.target.closest('[data-round],[data-act],[data-delete],[data-export]');
+  const a = ev.target.closest('[data-round],[data-act],[data-delete],[data-export],[data-feedback]');
   if (!a) return;
   if (a.dataset.round) {
     ev.preventDefault();
@@ -758,6 +770,11 @@ document.addEventListener('click', async (ev) => {
       }
       location.hash = '#/';
     }
+  } else if (a.dataset.feedback) {
+    ev.preventDefault();
+    const res = await getGame(a.dataset.feedback);
+    const n = parseInt(a.dataset.fbround, 10);
+    if (res) openFeedback(res, Number.isNaN(n) ? null : n, canBackup() ? logFilesOf : null);
   } else if (a.dataset.export) {
     ev.preventDefault();
     const res = await getGame(a.dataset.export);

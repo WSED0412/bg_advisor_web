@@ -254,7 +254,8 @@ function skipParams(s) {
 }
 
 const problemLink = (label, res, round = null) =>
-  `<a class="mute" href="${esc(issueUrl(res, round))}" target="_blank" rel="noopener" title="${esc(t('fb.hint'))}">${esc(label)}</a>`;
+  `<a class="mute" href="${esc(issueUrl(res, round))}" target="_blank" rel="noopener" title="${esc(t('fb.hint'))}"`
+    + `${res.key === 'sample' ? '' : ` data-feedback="${esc(res.key)}"${round === null ? '' : ` data-fbround="${esc(round)}"`}`}>${esc(label)}</a>`;
 
 function round2(r, res) {
   if (!('result' in r)) {

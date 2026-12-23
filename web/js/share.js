@@ -59,6 +59,11 @@ export function readExport(text) {
 
 const reEscape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Finds any of these names as whole words (see replaceNames), with a #1234 that follows, so
+ * "Ed#1234" never becomes "Player#1234". */
+export const nameRegex = names =>
+  new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEscape).join('|')})(?:#[0-9]+)?(?![A-Za-z0-9_])`, 'g');
+
 /**
  * Copy of a value with every string's occurrences of `names` replaced by `to`. A name counts
  * only when no ASCII letter, digit or _ touches it: "Ed vs Bob" and "Ed#1234" are replaced, but
@@ -69,8 +74,7 @@ const reEscape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 function replaceNames(v, names, to) {
   if (!names.length) return v;
-  // A name is replaced together with a #1234 that follows it, so "Ed#1234" never becomes "Player#1234".
-  const re = new RegExp(`(?<![A-Za-z0-9_])(?:${names.map(reEscape).join('|')})(?:#[0-9]+)?(?![A-Za-z0-9_])`, 'g');
+  const re = nameRegex(names);
   const walk = x => {
     if (typeof x === 'string') return x.replace(re, to);
     if (Array.isArray(x)) return x.map(walk);
@@ -102,10 +106,35 @@ export function anonymize(report) {
   return out;
 }
 
-/** Let the browser save these reports as a JSON file. */
-export function downloadReports(reports, name) {
-  const data = { app: 'bg_advisor_web', kind: 'reports', version: 1, exported: new Date().toISOString(), reports };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+/**
+ * Copy of a report with every player's name replaced and the log's path dropped, to attach to a
+ * public issue. Throws if a name is still found somewhere else in it.
+ */
+export function anonymizeAll(report) {
+  const out = structuredClone(report);
+  const alias = new Map(report.player ? [[report.player, 'Player']] : []);
+  let n = 0;
+  const other = (name) => {
+    if (!alias.has(name)) alias.set(name, `Opponent ${n += 1}`);
+    return alias.get(name);
+  };
+  out.player = 'Player';
+  for (const r of out.rounds) if (r.opponent && !r.ghost) r.opponent = other(r.opponent);
+  for (const st of out.standings || []) for (const p of st.players) if (p.player) p.player = other(p.player);
+  out.source = '';
+  delete out.imported;
+  const names = [...alias.keys()].flatMap(x => [x, x.split('#')[0]]).filter(Boolean);
+  if (names.length) {
+    const re = nameRegex(names);
+    const found = x => (typeof x === 'string' ? x.search(re) >= 0 : !!x && typeof x === 'object' && Object.values(x).some(found));
+    if (found(out)) throw new Error('a player\'s name is still in the report');
+  }
+  return out;
+}
+
+/** Let the browser save this file. */
+export function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -113,6 +142,12 @@ export function downloadReports(reports, name) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/** Let the browser save these reports as a JSON file. */
+export function downloadReports(reports, name) {
+  const data = { app: 'bg_advisor_web', kind: 'reports', version: 1, exported: new Date().toISOString(), reports };
+  downloadBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), name);
 }
 
 /** File-name-safe date: 2026-11-02. */
