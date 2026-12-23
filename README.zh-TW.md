@@ -21,7 +21,7 @@
 
 分數：91 以上接近最佳、70–90 還可以更好、70 以下明顯失誤。
 
-結果怪怪的？按回合或報告下方的「回報問題」，會開啟 GitHub issue，並填好遊戲版本、英雄和回合（不含玩家名稱）。
+結果怪怪的？按回合或報告下方的「回報問題」，會開啟 GitHub issue，並填好遊戲版本、英雄和回合（不含玩家名稱）。也可以下載這場的報告或紀錄檔，再拖進 issue：玩家名稱會先在你的瀏覽器裡換成代號，帳號編號也會拿掉（紀錄檔要連著 Bridge 才能附）。
 
 ## 使用方式
 
@@ -208,6 +208,7 @@ Bridge 很少需要更新：卡牌資料、評分和介面都在網站上，網�
 | `web/js/scene.js`、`simcore.js`、`sim.js` | 重建局面、平行模擬（每個 Web Worker 一份模擬器） |
 | `web/js/scoring.js`、`positioning.js`、`decisions.js`、`luck.js`、`review.js` | 評分、運氣 |
 | `web/js/losses.js`、`trends.js` | 每場戰鬥輸掉的原因、最近 20 場的趨勢 |
+| `web/js/feedback.js`、`logshare.js` | 「回報問題」的內容，以及從紀錄檔切出單場並拿掉名稱 |
 | `web/data/sample_report.json` | 範例報告（`#/sample`），由 `node tools/make_sample.mjs <匯出的報告.json>` 產生，玩家名稱全部換掉 |
 | `web/js/app.js`、`report.js`、`store.js`、`share.js` | 介面（連線 Bridge、同步備份）、報告、IndexedDB、匯入匯出 |
 | `bridge/` | BG Advisor Bridge（Python，Windows 和 macOS）：本機伺服器，把紀錄檔交給網頁、對局結束時打開網頁；備份紀錄檔和報告 |

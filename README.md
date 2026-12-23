@@ -21,7 +21,7 @@ page the logs: all analysis runs in your browser, logs are never uploaded, and l
 
 Score: 91 and above is close to best, 70-90 could be better, below 70 is a clear mistake.
 
-Something looks wrong? Use "Report a problem" under a round or a report: it opens a GitHub issue with the game version, hero and round filled in (no player names).
+Something looks wrong? Use "Report a problem" under a round or a report: it opens a GitHub issue with the game version, hero and round filled in (no player names). You can also download this game's report or log to drop into the issue: player names are replaced and account numbers removed in your browser first (the log needs the Bridge to be connected).
 
 ## How to use
 
@@ -211,6 +211,7 @@ Refreshing, freezing, selling minions, hero choice, trinket choice, discovering 
 | `web/js/scene.js`, `simcore.js`, `sim.js` | rebuild the position, parallel simulation (one simulator per Web Worker) |
 | `web/js/scoring.js`, `positioning.js`, `decisions.js`, `luck.js`, `review.js` | scoring, luck |
 | `web/js/losses.js`, `trends.js` | why each combat was lost, trends over the latest 20 games |
+| `web/js/feedback.js`, `logshare.js` | "Report a problem": the issue's text, and one game cut out of a log without names |
 | `web/data/sample_report.json` | the sample report (`#/sample`), made by `node tools/make_sample.mjs <exported report.json>`, all player names replaced |
 | `web/js/app.js`, `report.js`, `store.js`, `share.js` | interface (Bridge connection, backup sync), reports, IndexedDB, import and export |
 | `bridge/` | BG Advisor Bridge (Python, Windows and macOS): local server that hands the page the logs and opens it when a game ends; backs up logs and reports |
