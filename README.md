@@ -21,6 +21,8 @@ page the logs: all analysis runs in your browser, logs are never uploaded, and l
 
 Score: 91 and above is close to best, 70-90 could be better, below 70 is a clear mistake.
 
+Something looks wrong? Use "Report a problem" under a round or a report: it opens a GitHub issue with the game version, hero and round filled in (no player names).
+
 ## How to use
 
 The page reads Hearthstone's logs through **BG Advisor Bridge**, a small program that runs on your computer:
