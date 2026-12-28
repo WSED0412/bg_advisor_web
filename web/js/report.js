@@ -5,6 +5,7 @@
 
 import { t, card } from './i18n.js';
 import { issueUrl } from './feedback.js';
+import { pyFixed1, pyRound } from './scoring.js';
 
 const KW_ZH = { TAUNT: '嘲諷', DIVINE_SHIELD: '聖盾', REBORN: '復生', POISONOUS: '劇毒', VENOMOUS: '猛毒',
   STEALTH: '潛行', CLEAVE: '順劈', IMMUNE: '免疫', WINDFURY: '風怒', MEGA_WINDFURY: '超級風怒' };
@@ -28,8 +29,9 @@ export function heroIcon(id, big = false) {
   const a = artId(id);
   return a ? `<img class="hero-ico${big ? ' big' : ''}" src="${ART}heroes/${a}.webp" alt="" loading="lazy" onerror="this.remove()">` : '';
 }
-const pct = x => `${Math.round(x * 100)}%`;
-const signed = x => (x >= 0 ? '+' : '') + x.toFixed(1);
+// Rounded like the Python report, so both show the same numbers.
+export const pct = x => `${pyRound(x * 100)}%`;
+const signed = x => (x >= 0 ? '+' : '') + pyFixed1(x);
 
 export const scoreCls = s => (s === null || s === undefined ? 's-none' : s >= 91 ? 's-good' : s >= 70 ? 's-ok' : 's-bad');
 export const scoreHtml = s => `<span class="score ${scoreCls(s)}">${s === null || s === undefined ? '—' : s}</span>`;
@@ -308,8 +310,8 @@ function luckHtml(l) {
   const c = l.combat;
   let h = `<h3>${esc(t('r.luck'))} <span class="luck luck-${l.verdict}">${esc(t(`luck.${l.verdict}`))}</span></h3>`;
   if (c.rounds.length) {
-    h += `<p>${esc(t('r.luckCombat', { exp: c.expected_wins.toFixed(1), real: c.wins.toFixed(1),
-                                          expDmg: Math.round(c.expected_taken), dmg: c.taken }))}</p>`;
+    h += `<p>${esc(t('r.luckCombat', { exp: pyFixed1(c.expected_wins), real: c.wins.toFixed(1),
+                                          expDmg: pyRound(c.expected_taken), dmg: c.taken }))}</p>`;
     const odd = c.rounds.filter(x => Math.abs(x.luck) >= 0.5).sort((a, b) => a.luck - b.luck || a.round - b.round);
     if (odd.length) {
       h += '<ul>' + odd.map(x => {

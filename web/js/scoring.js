@@ -51,6 +51,9 @@ export function pyRound(x) {
   return d < 0.5 ? f : f + 1;
 }
 
+/** Python's f"{x:.1f}": toFixed(1), but an exact tie (only x.25 and x.75 can be one) goes to the even digit. */
+export const pyFixed1 = x => (Math.abs(x) % 1 === 0.25 ? x - Math.sign(x) * 0.05 : x).toFixed(1);
+
 /** Win mode: -3 per win-rate point given up. Damage mode: -10 per hero damage point,
  *  blended with the win-mode penalty by how close the better equity is to HOPELESS_EQUITY,
  *  so the score does not jump when a decision crosses that line. */
@@ -68,9 +71,9 @@ export function grade(mine, best, hopeless) {
 
 export function describeGrade(g) {
   if (g.mode === 'damage') {
-    return `${g.score} / 100（${g.verdict}；怎麼做都很難贏，比最佳多受 ${g.gap.toFixed(1)} 點傷害）`;
+    return `${g.score} / 100（${g.verdict}；怎麼做都很難贏，比最佳多受 ${pyFixed1(g.gap)} 點傷害）`;
   }
-  return `${g.score} / 100（${g.verdict}，比最佳少 ${g.gap.toFixed(1)} 個百分點）`;
+  return `${g.score} / 100（${g.verdict}，比最佳少 ${pyFixed1(g.gap)} 個百分點）`;
 }
 
 /** How likely the simulation found the result that actually happened. */
