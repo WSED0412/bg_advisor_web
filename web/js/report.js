@@ -98,7 +98,7 @@ function round(r) {
   if (!('result' in r)) {
     return `<section class="card" id="r${r.round}"><div class="top"><h2>第 ${r.round} 回合</h2></div><div class="note">沒有戰鬥紀錄</div></section>`;
   }
-  const res = RESULT_ZH[r.result] || '?';
+  const res = RESULT_ZH[r.result] || '不明';
   const dmg = r.result !== 'tie' && r.damage ? `，${r.result === 'me' ? '造成' : '受到'} ${r.damage} 點傷害` : '';
   let ch = '';
   if (r.chance !== undefined && r.chance !== null) {
@@ -113,7 +113,7 @@ function round(r) {
       + r.skipped.map(s => `<li>${esc(s.title)}：${esc(s.reason)}</li>`).join('') + '</ul></details>';
   }
   return `<section class="card" id="r${r.round}">`
-    + `<div class="top"><h2>第 ${r.round} 回合 <span class="pill r-${r.result}">${res}</span></h2>`
+    + `<div class="top"><h2>第 ${r.round} 回合 <span class="pill ${r.result ? `r-${r.result}` : 's-none'}">${res}</span></h2>`
     + `<span class="mute">vs ${esc(r.opponent)}（${esc(r.opp_hero_name)}，${r.opp_tier ?? '?'}星旅店）${dmg}</span></div>${ch}${changed}`
     + `<div class="small mute" style="margin-top:8px">對手陣容</div>${board(r.opp_board)}`
     + `<div class="small mute">你的陣容（${r.my_tier ?? '?'}星旅店，血量 ${r.my_health ?? '?'}）</div>${board(r.my_board)}`
@@ -276,7 +276,7 @@ function round2(r, res) {
   }
   const name = r.ghost ? t('r.ghost') : r.opponent;
   return `<section class="card" id="r${r.round}">`
-    + `<div class="top"><h2>${esc(t('r.round', { round: r.round }))} <span class="pill r-${r.result}">${esc(t(`r.result.${r.result}`))}</span></h2>`
+    + `<div class="top"><h2>${esc(t('r.round', { round: r.round }))} <span class="pill ${r.result ? `r-${r.result}` : 's-none'}">${esc(t(`r.result.${r.result || 'unknown'}`))}</span></h2>`
     + `<span class="mute">${heroIcon(r.opp_hero)}${esc(t('r.vs', { name, hero: card(r.opp_hero), tier: r.opp_tier ?? '?', dmg }))}</span></div>${ch}${changed}`
     + `<div class="small mute" style="margin-top:8px">${esc(t('r.oppBoard'))}</div>${board2(r.opp_board)}`
     + `<div class="small mute">${esc(t('r.myBoard', { tier: r.my_tier ?? '?', hp: r.my_health ?? '?' }))}</div>${board2(r.my_board)}`

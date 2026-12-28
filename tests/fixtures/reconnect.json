@@ -1,0 +1,315 @@
+{
+ "dump": [
+  "CREATE_GAME",
+  "#GameType=GT_BATTLEGROUNDS",
+  "#PlayerID=1, PlayerName=Me#1234",
+  "    GameEntity EntityID=1",
+  "        tag=TURN value={turn}",
+  "    Player EntityID=2 PlayerID=1 GameAccountId=[hi=144115 lo=1]",
+  "        tag=HERO_ENTITY value=10",
+  "        tag=CONTROLLER value=1",
+  "        tag=BACON_WON_LAST_COMBAT value=1",
+  "    Player EntityID=3 PlayerID=2 GameAccountId=[hi=0 lo=0]",
+  "        tag=HERO_ENTITY value=20",
+  "        tag=CONTROLLER value=2",
+  "        tag=BACON_DUMMY_PLAYER value=1",
+  "    FULL_ENTITY - Creating ID=10 CardID=TB_BaconShop_HERO_16",
+  "        tag=CARDTYPE value=HERO",
+  "        tag=HEALTH value=30",
+  "        tag=CONTROLLER value=1",
+  "        tag=ZONE value=PLAY",
+  "        tag=PLAYER_ID value=1",
+  "        tag=PLAYER_LEADERBOARD_PLACE value=4",
+  "        tag=DAMAGE value={damage}",
+  "    FULL_ENTITY - Creating ID=20 CardID=TB_BaconShop_HERO_16",
+  "        tag=CARDTYPE value=HERO",
+  "        tag=HEALTH value=30",
+  "        tag=CONTROLLER value=2",
+  "        tag=ZONE value=PLAY",
+  "        tag=PLAYER_ID value=2",
+  "        tag=PLAYER_LEADERBOARD_PLACE value=5",
+  "    FULL_ENTITY - Creating ID=30 CardID=BG28_300",
+  "        tag=CARDTYPE value=MINION",
+  "        tag=ATK value=1",
+  "        tag=HEALTH value=1",
+  "        tag=CONTROLLER value=1",
+  "        tag=ZONE value=PLAY",
+  "        tag=ZONE_POSITION value=1",
+  "    FULL_ENTITY - Creating ID=40 CardID=BG28_300",
+  "        tag=CARDTYPE value=MINION",
+  "        tag=ATK value=1",
+  "        tag=HEALTH value=1",
+  "        tag=CONTROLLER value=2",
+  "        tag=ZONE value=PLAY",
+  "        tag=ZONE_POSITION value=1"
+ ],
+ "cases": [
+  {
+   "name": "connection lost twice in one turn",
+   "parts": [
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:05:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=3"
+     ]
+    },
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_20_00/Power.log",
+     "time": "20:21:00.0000000",
+     "turn": 3,
+     "damage": 2,
+     "lines": []
+    },
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_30_00/Power.log",
+     "time": "20:31:00.0000000",
+     "turn": 3,
+     "damage": 2,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=4",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=5",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=5",
+      "TAG_CHANGE Entity=GameEntity tag=STATE value=COMPLETE"
+     ]
+    }
+   ],
+   "want": [
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+      "Logs/Hearthstone_2026_12_01_20_20_00/Power.log",
+      "Logs/Hearthstone_2026_12_01_20_30_00/Power.log"
+     ],
+     "start": "20:05:00.0000000",
+     "complete": true,
+     "combats": [
+      [
+       1,
+       "opp",
+       2
+      ],
+      [
+       2,
+       "opp",
+       3
+      ]
+     ],
+     "standings": [
+      1,
+      2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "connection lost in the first turn",
+   "parts": [
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:05:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": []
+    },
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:21:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=1"
+     ]
+    }
+   ],
+   "want": [
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log"
+     ],
+     "start": "20:05:00.0000000",
+     "complete": false,
+     "combats": [],
+     "standings": []
+    },
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log"
+     ],
+     "start": "20:21:00.0000000",
+     "complete": false,
+     "combats": [],
+     "standings": []
+    }
+   ]
+  },
+  {
+   "name": "connection lost in the last fight: its result is not known",
+   "parts": [
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:05:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=3",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=4",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START"
+     ]
+    },
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:21:00.0000000",
+     "turn": 4,
+     "damage": 2,
+     "lines": [
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=30",
+      "TAG_CHANGE Entity=GameEntity tag=STATE value=COMPLETE"
+     ]
+    }
+   ],
+   "want": [
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log"
+     ],
+     "start": "20:05:00.0000000",
+     "complete": true,
+     "combats": [
+      [
+       1,
+       "opp",
+       2
+      ],
+      [
+       2,
+       "",
+       0
+      ]
+     ],
+     "standings": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the log stops after the damage of the fight",
+   "parts": [
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:05:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=4"
+     ]
+    }
+   ],
+   "want": [
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log"
+     ],
+     "start": "20:05:00.0000000",
+     "complete": false,
+     "combats": [
+      [
+       1,
+       "opp",
+       4
+      ]
+     ],
+     "standings": [
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a finished game is not continued by a reconnect",
+   "parts": [
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_00_00/Power.log",
+     "time": "20:05:00.0000000",
+     "turn": 1,
+     "damage": 0,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=2",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=30",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=3",
+      "TAG_CHANGE Entity=GameEntity tag=STATE value=COMPLETE"
+     ]
+    },
+    {
+     "file": "Logs/Hearthstone_2026_12_01_20_20_00/Power.log",
+     "time": "20:21:00.0000000",
+     "turn": 5,
+     "damage": 2,
+     "lines": [
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=6",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_START",
+      "TAG_CHANGE Entity=10 tag=DAMAGE value=5",
+      "TAG_CHANGE Entity=GameEntity tag=STEP value=MAIN_ACTION",
+      "TAG_CHANGE Entity=GameEntity tag=TURN value=7",
+      "TAG_CHANGE Entity=GameEntity tag=STATE value=COMPLETE"
+     ]
+    }
+   ],
+   "want": [
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_00_00/Power.log"
+     ],
+     "start": "20:05:00.0000000",
+     "complete": true,
+     "combats": [
+      [
+       1,
+       "opp",
+       30
+      ]
+     ],
+     "standings": [
+      1
+     ]
+    },
+    {
+     "files": [
+      "Logs/Hearthstone_2026_12_01_20_20_00/Power.log"
+     ],
+     "start": "20:21:00.0000000",
+     "complete": true,
+     "combats": [
+      [
+       3,
+       "opp",
+       3
+      ]
+     ],
+     "standings": [
+      3
+     ]
+    }
+   ]
+  }
+ ]
+}

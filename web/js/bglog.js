@@ -441,11 +441,13 @@ class Reader {
     }
   }
 
-  finishCombat() {
+  finishCombat(ended = true) {
     const [combat, myLife, oppLife] = this.pending;
     this.pending = null;
-    this.standing(combat);
     const ps = this.players();
+    // The log stops in the middle of the fight: its result is not known.
+    if (!ended && (!ps || Math.max(myLife - this.heroLife(ps[0]), this.myHit) <= 0)) return;
+    this.standing(combat);
     if (!ps) return;
     const [me] = ps;
     // Life lost, or the damage events seen if Armor gained in the fight hides part of it.
@@ -683,12 +685,12 @@ export function readGames(files) {
     if (!rg.lines.some(([, kind, body]) => kind === 'Game' && body.trim() === 'GameType=GT_BATTLEGROUNDS')) continue;
     const log = new PowerLog();
     const game = { source: rg.source, build: 0, player: localName(rg), combats: [], plays: [], picks: [],
-                   found: [], copied: new Map(), reconnect: rg.reconnect,
+                   found: [], copied: new Map(), reconnect: rg.reconnect, firstRound: Math.floor((rg.turn + 1) / 2),
                    start: '', complete: false, place: 0, hero: '', cardChanges: [], standings: [] };
     const reader = new Reader(log, game);
     rg.run(log);
     if (log.header.gameType !== 'GT_BATTLEGROUNDS') continue;
-    if (reader.pending) reader.finishCombat();  // the game ended in this combat
+    if (reader.pending) reader.finishCombat(game.complete);  // the game (or its log) ended in this combat
     game.build = log.header.build;
     const me = log.localPlayer;
     let pid = null;
@@ -738,13 +740,15 @@ function attachOrigins(game) {
   for (const k of game.picks) for (const m of k.options) m.origin = root(m.entity);
 }
 
-/** Join a game with the reconnect that continues it (same player, later rounds). */
+/** Join a game with the reconnect that continues it (same player, later rounds). Either part can
+ * lack combats: a connection lost twice in a turn, or lost in the last fight. */
 export function mergeReconnects(games) {
   const merged = [];
   for (const g of games) {
     const prev = merged.length ? merged[merged.length - 1] : null;
-    if (g.reconnect && prev && prev.player === g.player && prev.combats.length && g.combats.length
-        && g.combats[0].round > prev.combats[prev.combats.length - 1].round) {
+    const last = prev && prev.combats.length ? prev.combats[prev.combats.length - 1].round : 0;
+    if (g.reconnect && prev && prev.player === g.player && !prev.complete
+        && (g.combats.length ? g.combats[0].round > last : g.firstRound >= last)) {
       prev.combats.push(...g.combats);
       const lastRun = Math.max(0, ...prev.plays.map(p => p.run));
       for (const p of g.plays) p.run += lastRun;
