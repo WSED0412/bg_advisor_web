@@ -34,7 +34,7 @@ export function noCombatEffect(cid) {
 
 /** The keyword, not the word: "Deathrattle: Get a random Magnetic Volumizer" is no Magnetic minion. */
 export function isMagnetic(cid) {
-  return /^Magnetic\b/.test(textOf(cid));
+  return !!(card(cid) || {}).magnetic;
 }
 
 function sceneFor(plays, combat) {

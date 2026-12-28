@@ -5,6 +5,7 @@
 
 import { t, card } from './i18n.js';
 import { issueUrl } from './feedback.js';
+import { pyFixed1, pyRound } from './scoring.js';
 
 const KW_ZH = { TAUNT: '嘲諷', DIVINE_SHIELD: '聖盾', REBORN: '復生', POISONOUS: '劇毒', VENOMOUS: '猛毒',
   STEALTH: '潛行', CLEAVE: '順劈', IMMUNE: '免疫', WINDFURY: '風怒', MEGA_WINDFURY: '超級風怒' };
@@ -28,8 +29,9 @@ export function heroIcon(id, big = false) {
   const a = artId(id);
   return a ? `<img class="hero-ico${big ? ' big' : ''}" src="${ART}heroes/${a}.webp" alt="" loading="lazy" onerror="this.remove()">` : '';
 }
-const pct = x => `${Math.round(x * 100)}%`;
-const signed = x => (x >= 0 ? '+' : '') + x.toFixed(1);
+// Rounded like the Python report, so both show the same numbers.
+export const pct = x => `${pyRound(x * 100)}%`;
+const signed = x => (x >= 0 ? '+' : '') + pyFixed1(x);
 
 export const scoreCls = s => (s === null || s === undefined ? 's-none' : s >= 91 ? 's-good' : s >= 70 ? 's-ok' : 's-bad');
 export const scoreHtml = s => `<span class="score ${scoreCls(s)}">${s === null || s === undefined ? '—' : s}</span>`;
@@ -98,7 +100,7 @@ function round(r) {
   if (!('result' in r)) {
     return `<section class="card" id="r${r.round}"><div class="top"><h2>第 ${r.round} 回合</h2></div><div class="note">沒有戰鬥紀錄</div></section>`;
   }
-  const res = RESULT_ZH[r.result] || '?';
+  const res = RESULT_ZH[r.result] || '不明';
   const dmg = r.result !== 'tie' && r.damage ? `，${r.result === 'me' ? '造成' : '受到'} ${r.damage} 點傷害` : '';
   let ch = '';
   if (r.chance !== undefined && r.chance !== null) {
@@ -113,7 +115,7 @@ function round(r) {
       + r.skipped.map(s => `<li>${esc(s.title)}：${esc(s.reason)}</li>`).join('') + '</ul></details>';
   }
   return `<section class="card" id="r${r.round}">`
-    + `<div class="top"><h2>第 ${r.round} 回合 <span class="pill r-${r.result}">${res}</span></h2>`
+    + `<div class="top"><h2>第 ${r.round} 回合 <span class="pill ${r.result ? `r-${r.result}` : 's-none'}">${res}</span></h2>`
     + `<span class="mute">vs ${esc(r.opponent)}（${esc(r.opp_hero_name)}，${r.opp_tier ?? '?'}星旅店）${dmg}</span></div>${ch}${changed}`
     + `<div class="small mute" style="margin-top:8px">對手陣容</div>${board(r.opp_board)}`
     + `<div class="small mute">你的陣容（${r.my_tier ?? '?'}星旅店，血量 ${r.my_health ?? '?'}）</div>${board(r.my_board)}`
@@ -276,7 +278,7 @@ function round2(r, res) {
   }
   const name = r.ghost ? t('r.ghost') : r.opponent;
   return `<section class="card" id="r${r.round}">`
-    + `<div class="top"><h2>${esc(t('r.round', { round: r.round }))} <span class="pill r-${r.result}">${esc(t(`r.result.${r.result}`))}</span></h2>`
+    + `<div class="top"><h2>${esc(t('r.round', { round: r.round }))} <span class="pill ${r.result ? `r-${r.result}` : 's-none'}">${esc(t(`r.result.${r.result || 'unknown'}`))}</span></h2>`
     + `<span class="mute">${heroIcon(r.opp_hero)}${esc(t('r.vs', { name, hero: card(r.opp_hero), tier: r.opp_tier ?? '?', dmg }))}</span></div>${ch}${changed}`
     + `<div class="small mute" style="margin-top:8px">${esc(t('r.oppBoard'))}</div>${board2(r.opp_board)}`
     + `<div class="small mute">${esc(t('r.myBoard', { tier: r.my_tier ?? '?', hp: r.my_health ?? '?' }))}</div>${board2(r.my_board)}`
@@ -308,8 +310,8 @@ function luckHtml(l) {
   const c = l.combat;
   let h = `<h3>${esc(t('r.luck'))} <span class="luck luck-${l.verdict}">${esc(t(`luck.${l.verdict}`))}</span></h3>`;
   if (c.rounds.length) {
-    h += `<p>${esc(t('r.luckCombat', { exp: c.expected_wins.toFixed(1), real: c.wins.toFixed(1),
-                                          expDmg: Math.round(c.expected_taken), dmg: c.taken }))}</p>`;
+    h += `<p>${esc(t('r.luckCombat', { exp: pyFixed1(c.expected_wins), real: c.wins.toFixed(1),
+                                          expDmg: pyRound(c.expected_taken), dmg: c.taken }))}</p>`;
     const odd = c.rounds.filter(x => Math.abs(x.luck) >= 0.5).sort((a, b) => a.luck - b.luck || a.round - b.round);
     if (odd.length) {
       h += '<ul>' + odd.map(x => {

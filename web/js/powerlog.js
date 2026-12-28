@@ -254,10 +254,11 @@ export class PowerLog {
 
 /** One game's lines: [time, kind, body]. */
 export class RawGame {
-  constructor(lines, source, reconnect) {
+  constructor(lines, source, reconnect, turn = 0) {
     this.lines = lines;
     this.source = source;
     this.reconnect = reconnect;
+    this.turn = turn;  // TURN in its first state dump (more than 1: a reconnect)
   }
   run(log) {
     for (const [t, kind, body] of this.lines) {
@@ -301,5 +302,5 @@ function finish(lines, source) {
     const m = /^\s*tag=TURN value=(\d+)/.exec(body);
     if (m) { turn = parseInt(m[1], 10); break; }
   }
-  return new RawGame(lines, source, turn > 1);
+  return new RawGame(lines, source, turn > 1, turn);
 }

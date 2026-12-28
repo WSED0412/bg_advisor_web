@@ -9,7 +9,7 @@
 //
 // Luck is shown apart from the decision scores and never counts towards them.
 
-import { build, SceneError } from './scene.js';
+import { ME, build, SceneError } from './scene.js';
 import { allCards, card, nameOf } from './cards.js';
 import { combatScene } from './bglog.js';
 import { pickSpans } from './decisions.js';
@@ -116,7 +116,9 @@ export async function discoverLuck(engine, sim, pick, combats, lobby, n = 200) {
       continue;
     }
     try {
-      states.set(id, g.stateJson());
+      const state = g.stateJson();
+      // A third copy of a minion on the warband turns Golden: not the board that fought.
+      if (JSON.parse(state).players[ME].board.length === sc.me.board.length) states.set(id, state);
     } finally {
       g.free();
     }
