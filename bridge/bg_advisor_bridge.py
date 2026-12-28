@@ -11,6 +11,7 @@ plugin's protocol, so the web page works with either:
   - keeps every Power.log with a Battlegrounds game, and every report the page sends, in
     Documents/BG Advisor (the same folders as the plugin, so its backups carry over)
   - turns on the [Power] log in Hearthstone's log.config (a deck tracker used to)
+  - lifts the 10 MB log size limit in client.config, in Hearthstone's install folder
 
     python bg_advisor_bridge.py                 run (opens the page once to pair)
     python bg_advisor_bridge.py --reset-token   make a new token (pages must be opened again)
@@ -49,7 +50,7 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 NAME = "bg_advisor_bridge"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 SITE_ORIGIN = "https://wsed0412.github.io"
 SITE_URL = "https://wsed0412.github.io/bg_advisor_web/"
 PORTS = range(47613, 47618)
@@ -153,51 +154,58 @@ POWER_SETTINGS = {"LogLevel": "1", "FilePrinting": "true", "ConsolePrinting": "f
                   "ScreenPrinting": "false", "Verbose": "true"}
 
 
-def with_power_log(text: str) -> str:
-    """log.config text with [Power] set as POWER_SETTINGS says; other sections and keys kept."""
+# Hearthstone stops writing a log at 10,000 KB unless client.config (next to the game) says
+# otherwise; one Battlegrounds game is 28-80 MB. -1: no limit (HDT set the same).
+LOG_SIZE_SETTINGS = {"FileSizeLimit.Int": "-1"}
+
+
+def with_section(text: str, section: str, settings: dict[str, str]) -> str:
+    """INI text with the settings in [section]; other sections and keys kept."""
     out: list[str] = []
-    in_power = seen = False
+    inside = seen = False
     done: set[str] = set()
 
     def finish() -> None:
         blanks = []
         while out and not out[-1].strip():
             blanks.append(out.pop())
-        out.extend(f"{k}={v}" for k, v in POWER_SETTINGS.items() if k not in done)
+        out.extend(f"{k}={v}" for k, v in settings.items() if k not in done)
         out.extend(blanks)
 
     for line in text.splitlines():
         s = line.strip()
         if s.startswith("[") and s.endswith("]"):
-            if in_power:
+            if inside:
                 finish()
-            in_power = s[1:-1].strip().lower() == "power"
-            seen = seen or in_power
-        elif in_power and "=" in s:
+            inside = s[1:-1].strip().lower() == section.lower()
+            seen = seen or inside
+        elif inside and "=" in s:
             key = s.split("=", 1)[0].strip().lower()
-            for k, v in POWER_SETTINGS.items():
+            for k, v in settings.items():
                 if key == k.lower():
                     line = f"{k}={v}"
                     done.add(k)
                     break
         out.append(line)
-    if in_power:
+    if inside:
         finish()
     if not seen:
         if out and out[-1].strip():
             out.append("")
-        out.append("[Power]")
-        out.extend(f"{k}={v}" for k, v in POWER_SETTINGS.items())
+        out.append(f"[{section}]")
+        out.extend(f"{k}={v}" for k, v in settings.items())
     return "\n".join(out) + "\n"
 
 
-def ensure_power_log(path: Path | None) -> bool:
-    """Turn on Power.log in log.config; True when the file was changed (restart Hearthstone)."""
-    if path is None:
-        return False
-    old = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
-    new = with_power_log(old)
-    if new.replace("\r\n", "\n") == old.replace("\r\n", "\n"):
+def with_power_log(text: str) -> str:
+    """log.config text with [Power] set as POWER_SETTINGS says; other sections and keys kept."""
+    return with_section(text, "Power", POWER_SETTINGS)
+
+
+def _ensure_section(path: Path, section: str, settings: dict[str, str]) -> bool:
+    old = path.read_text(encoding="utf-8-sig", errors="replace") if path.exists() else ""
+    new = with_section(old, section, settings)
+    if new.rstrip() == old.rstrip():
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
     bak = path.with_name(path.name + ".bak")
@@ -205,6 +213,26 @@ def ensure_power_log(path: Path | None) -> bool:
         bak.write_text(old, encoding="utf-8")
     path.write_text(new, encoding="utf-8")
     return True
+
+
+def ensure_power_log(path: Path | None) -> bool:
+    """Turn on Power.log in log.config; True when the file was changed (restart Hearthstone)."""
+    return path is not None and _ensure_section(path, "Power", POWER_SETTINGS)
+
+
+def client_config_path(log_dir: Path | None) -> Path | None:
+    """client.config in the folder that holds Logs, or None when the game is not there."""
+    if log_dir is None:
+        return None
+    game = log_dir.parent
+    if not any((game / name).exists() for name in ("Hearthstone.exe", "Hearthstone.app")):
+        return None
+    return game / "client.config"
+
+
+def ensure_log_size(path: Path | None) -> bool:
+    """Lift the log size limit in client.config; True when the file was changed (restart Hearthstone)."""
+    return path is not None and _ensure_section(path, "Log", LOG_SIZE_SETTINGS)
 
 
 # ---------------------------------------------------------------- backup (Documents/BG Advisor)
@@ -901,7 +929,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reset-token", action="store_true",
                     help="make a new token: pages paired before must be opened from here again")
     ap.add_argument("--no-browser", action="store_true", help="never open the browser by itself")
-    ap.add_argument("--no-log-config", action="store_true", help="do not change Hearthstone's log.config")
+    ap.add_argument("--no-log-config", action="store_true", help="do not change Hearthstone's log.config and client.config")
     ap.add_argument("--interval", type=float, default=2.0, help="seconds between log checks")
     args = ap.parse_args(argv)
 
@@ -943,6 +971,15 @@ def main(argv: list[str] | None = None) -> int:
                 log(f"turned on Power.log in {log_config_path()}: restart Hearthstone if it is running.")
         except OSError as e:
             log(f"could not update Hearthstone's log.config ({e}); turn on its [Power] log by hand.")
+        client = client_config_path(log_dir)
+        try:
+            if ensure_log_size(client):
+                log(f"lifted the log size limit in {client}: restart Hearthstone if it is running.")
+        except OSError as e:
+            log(f"could not update {client} ({e}); games may be cut off at 10 MB. "
+                "Run the Bridge once as administrator, or add these two lines to that file:")
+            log("  [Log]")
+            log("  FileSizeLimit.Int=-1")
 
     try:
         bridge.start()

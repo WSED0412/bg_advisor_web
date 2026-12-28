@@ -217,6 +217,22 @@ class LogConfigTest(unittest.TestCase):
             self.assertTrue(bb.ensure_power_log(p))
             self.assertFalse(bb.ensure_power_log(p))
 
+    def test_log_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp) / "Hearthstone" / "Logs"
+            logs.mkdir(parents=True)
+            self.assertIsNone(bb.client_config_path(None))
+            self.assertIsNone(bb.client_config_path(logs))  # not the game's folder: write nothing
+            (logs.parent / "Hearthstone.exe").touch()
+            p = bb.client_config_path(logs)
+            self.assertEqual(p, logs.parent / "client.config")
+            old = "\ufeff[Log]\nFileSizeLimit.Int=10000\n\n[Aurora]\nEnv=x\n"
+            p.write_text(old, encoding="utf-8")
+            self.assertTrue(bb.ensure_log_size(p))
+            self.assertEqual(p.read_text(encoding="utf-8"), "[Log]\nFileSizeLimit.Int=-1\n\n[Aurora]\nEnv=x\n")
+            self.assertIn("FileSizeLimit.Int=10000", p.with_name("client.config.bak").read_text(encoding="utf-8"))
+            self.assertFalse(bb.ensure_log_size(p))
+
 
 if __name__ == "__main__":
     unittest.main()

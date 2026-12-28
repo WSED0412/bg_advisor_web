@@ -45,7 +45,10 @@
 它只在本機 `127.0.0.1` 提供 `Power.log` 給這個網站（其他網站、其他電腦都讀不到），不會上傳任何東西。
 
 爐石要在 `log.config` 開啟 `[Power]` 紀錄才會寫 `Power.log`。Bridge 啟動時會自動開啟（原檔備份為 `log.config.bak`；
-加 `--no-log-config` 可略過）；爐石若正開著，請重開。
+加 `--no-log-config` 可略過這一步和下一步）；爐石若正開著，請重開。
+
+爐石的紀錄檔寫到約 10 MB 就會停，比一場英雄戰場還小。Bridge 會在安裝資料夾的 `client.config` 取消這個上限
+（`[Log]` 的 `FileSizeLimit.Int=-1`，原檔備份為 `client.config.bak`）；沒有寫入權限時，會顯示要手動加的兩行。
 
 | | log.config | 紀錄檔資料夾 |
 |---|---|---|
@@ -78,7 +81,7 @@
 
 ### 隱私與安全
 
-以下依照目前的程式碼（BG Advisor Bridge 0.5.0，`bridge/bg_advisor_bridge.py`，只用 Python 標準函式庫）說明。
+以下依照目前的程式碼（BG Advisor Bridge 0.5.1，`bridge/bg_advisor_bridge.py`，只用 Python 標準函式庫）說明。
 
 **Bridge 讀取的檔案**
 - 爐石 `Logs` 資料夾（見上表，或 `--log-dir`）裡的 `Hearthstone_*/Power.log` 和 `Power.log`。網頁只讀得到這份清單裡的檔案，讀不到電腦上其他東西。
@@ -91,6 +94,7 @@
 - `文件/BG Advisor/reports/<key>.json`：網頁產生的報告；在網頁上刪除的報告會移到 `reports/deleted`，不會真的刪掉。
   連到 Bridge 的其他瀏覽器也會跟著刪掉它們的那份，被刪掉的對局也不會再被自動分析。
 - 爐石的 `log.config`（只改 `[Power]` 段落，其他段落和設定保留；第一次改之前的原檔存成 `log.config.bak`）。
+- 爐石安裝資料夾的 `client.config`（只改 `[Log]` 的 `FileSizeLimit.Int`；第一次改之前的原檔存成 `client.config.bak`）。
 - 設定資料夾（Windows `%AppData%\BG Advisor`、macOS `~/Library/Application Support/BG Advisor`）裡的 `token.txt`（連線密碼，見下方）、
   `browser.txt`（網頁上次所在的瀏覽器）和 `bridge.log`（執行紀錄）。
 
