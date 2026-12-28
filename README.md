@@ -46,7 +46,10 @@ Keep its window open while you play: after each Battlegrounds game it opens that
 It serves `Power.log` only on `127.0.0.1` for this site (other sites and other computers cannot read it) and uploads nothing.
 
 Hearthstone writes `Power.log` only with `[Power]` logging on in its `log.config`. The Bridge turns it on when it starts (the old file is kept as `log.config.bak`;
-`--no-log-config` skips this); restart Hearthstone if it was running.
+`--no-log-config` skips this and the next step); restart Hearthstone if it was running.
+
+Hearthstone also stops writing a log at about 10 MB, less than one Battlegrounds game. The Bridge lifts that limit in `client.config` in the install folder
+(`[Log]` `FileSizeLimit.Int=-1`; the old file is kept as `client.config.bak`). If it may not write there, it shows the two lines to add by hand.
 
 | | log.config | Logs folder |
 |---|---|---|
@@ -93,6 +96,7 @@ As of the current code (BG Advisor Bridge 0.5.0, `bridge/bg_advisor_bridge.py`, 
 - `Documents/BG Advisor/reports/<key>.json`: reports from the page; deleted ones move to `reports/deleted`, they are not erased.
   Other browsers connected to the Bridge then delete their copy too, and a deleted game is not analyzed again automatically.
 - Hearthstone's `log.config` (the `[Power]` section only; other sections and keys are kept; the first original is kept as `log.config.bak`).
+- `client.config` in Hearthstone's install folder (only `FileSizeLimit.Int` in `[Log]`; the first original is kept as `client.config.bak`).
 - Its settings folder (Windows `%AppData%\BG Advisor`, macOS `~/Library/Application Support/BG Advisor`): `token.txt` (the access token, below),
   `browser.txt` (which browser the page last ran in) and `bridge.log`.
 
